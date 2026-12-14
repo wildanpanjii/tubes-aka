@@ -90,7 +90,10 @@ function buatBatang() {
   const kunci = b => sim.key === "tanggal" ? b.tanggal : b.skor;
   const unik = [...new Set(sim.data.map(kunci))].sort((x, y) => x - y);
   const n = sim.data.length;
-  const skala = maks => [4, 3, 2, 1, 0].map(k => `<span>${Math.round(maks * k / 4)}</span>`);
+  const skala = maks => {                        // nilai sedikit: tanda sumbu tidak boleh berulang
+    const bagi = Math.min(4, maks);
+    return Array.from({ length: bagi + 1 }, (_, i) => `<span>${Math.round(maks * (bagi - i) / bagi)}</span>`);
+  };
   // Batang tipis ditumpuk 1px agar pembulatan piksel tidak menyisakan celah.
   const lebar = n <= 100 ? `${100 / n}%` : `calc(${100 / n}% + 1px)`;
   for (const a of ALGO) {
