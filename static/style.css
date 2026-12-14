@@ -3,11 +3,12 @@
   --latar: #f5f6f8; --muka: #ffffff; --muka2: #edeff3; --teks: #232833; --redup: #5c6473; --garis: #dfe2e9;
   --utama: #3a68ab; --iter: #3a68ab; --rek: #7d5a94; --belum: #b7bdca; --kiri: #cf9048; --kanan: #4c9484; --selesai: #5a80bb;
 }
-[data-bs-theme="dark"] {
-  --latar: #171a21; --muka: #1f232c; --muka2: #2a2f3a; --teks: #e3e6ec; --redup: #9ca3b2; --garis: #333947;
-  --utama: #4a74b5; --iter: #86abde; --rek: #bc9ccf; --belum: #545b6b; --kiri: #cc965a; --kanan: #5fa596; --selesai: #7096cc;
-}
 html { --bs-body-font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+/* Layar yang sedang bergeser masuk tidak boleh menambah gulir menyamping. */
+#isi { overflow-x: clip; }
+/* Semua sudut tajam, termasuk komponen Bootstrap dan penggeser. */
+*, *::before, *::after { border-radius: 0 !important; }
+.form-range::-webkit-slider-thumb, .form-range::-moz-range-thumb, .form-range::-webkit-slider-runnable-track, .form-range::-moz-range-track { border-radius: 0; }
 [data-bs-theme] { --bs-body-bg: var(--latar); --bs-body-color: var(--teks); --bs-border-color: var(--garis); }
 body { min-height: 100vh; transition: background-color .3s, color .3s; }
 h1 { font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; letter-spacing: -.02em; margin: 0 0 20px; }
@@ -19,7 +20,7 @@ h3 { font-size: .8rem; font-weight: 600; color: var(--redup); }
 .table { --bs-table-bg: transparent; --bs-table-color: var(--teks); --bs-table-border-color: var(--garis); --bs-table-hover-bg: var(--muka2); --bs-table-hover-color: var(--teks); font-variant-numeric: tabular-nums; }
 
 /* Kepala dan navigasi */
-.atas { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px max(16px, 3vw); background: color-mix(in srgb, var(--latar) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--garis); }
+.atas { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px max(16px, 3vw); background: var(--latar); border-bottom: 1px solid var(--garis); }
 .merek { display: flex; align-items: center; gap: 10px; line-height: 1.2; }
 .merek small { display: block; font-size: .72rem; color: var(--redup); }
 .logo { display: flex; align-items: flex-end; gap: 3px; height: 28px; }
@@ -97,6 +98,8 @@ input:checked + span .glif i { background: var(--selesai); }
 .legenda { display: flex; flex-wrap: wrap; gap: 4px 20px; padding: 0; margin: 0 0 12px; list-style: none; font-size: .8rem; color: var(--redup); }
 .legenda i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; }
 i.belum { background: var(--belum); }
+.legenda i.cocok { height: 5px; vertical-align: 3px; background: var(--teks); }
+.bar[data-cocok]::after { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 4px; border-radius: 2px; background: var(--teks); }
 .panggung { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .panggung.satu { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 1099px) { .panggung { grid-template-columns: minmax(0, 1fr); } }

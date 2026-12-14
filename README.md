@@ -48,8 +48,6 @@ Ada empat layar. Perubahan pengaturan langsung diterapkan.
 3. **Adu waktu**: isi daftar ukuran, klik **Mulai adu** untuk grafik dan tabel running time.
 4. **Hasil**: daftar terurut, bisa disaring dan dibandingkan sebelum/sesudah diurutkan.
 
-Tombol bulat di kanan atas mengganti tema terang atau gelap.
-
 ## Lokasi Algoritma (`sort.go`)
 
 ### Penggabungan: `merge`, baris 21–36

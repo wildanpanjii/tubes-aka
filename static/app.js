@@ -95,8 +95,20 @@ async function muat() {
     if (nomor !== permintaan) return;
     sim = { ...jawab, data: jawab.data || data, key, keadaan: {} };
     for (const a of ALGO) sim.keadaan[a] = susunKeadaan(sim[a], sim.data.length);
-    const unik = [...new Set(sim.data.map(kunci))].sort((x, y) => x - y);
-    sim.tinggi = sim.data.map(b => 100 * (unik.indexOf(kunci(b)) + 1) / unik.length);
+    const n = sim.data.length;
+    if (key === "kata") {
+      // Skor relevansi hampir selalu 0 atau 1, sehingga grafiknya hanya dua tingkat.
+      // Tinggi batang memakai urutan akhir agar perpindahan tiap judul terlihat.
+      sim.tinggi = [];
+      sim.keadaan.iteratif.at(-1).urutan.forEach((id, pos) => sim.tinggi[id] = 100 * (n - pos) / n);
+    } else {
+      const unik = [...new Set(sim.data.map(kunci))].sort((x, y) => x - y);
+      sim.tinggi = sim.data.map(b => 100 * (unik.indexOf(kunci(b)) + 1) / unik.length);
+    }
+    $("legendaCocok").classList.toggle("d-none", key !== "kata");
+    $("artiTinggi").textContent = key === "kata"
+      ? "Tinggi batang = urutan akhir: makin tinggi, makin ke depan. Judul dengan skor sama tetap berurutan seperti semula."
+      : "Tinggi batang = tanggal terbit: makin tinggi, makin baru.";
     sim.total = Math.max(...ALGO.map(a => sim[a].langkah.length));
     tampilPesan("");
     $("geser").max = sim.total;
@@ -150,7 +162,7 @@ function buatBatang() {
   for (const a of ALGO) {
     $("batang-" + a).classList.toggle("bercelah", n <= 100);
     $("batang-" + a).innerHTML = sim.data.map((b, id) =>
-      `<div class="bar" data-id="${id}" style="left:${100 * id / n}%;width:${lebar};height:${sim.tinggi[id]}%"></div>`).join("");
+      `<div class="bar" data-id="${id}"${sim.key === "kata" && b.skor ? " data-cocok" : ""} style="left:${100 * id / n}%;width:${lebar};height:${sim.tinggi[id]}%"></div>`).join("");
   }
 }
 
@@ -444,17 +456,6 @@ $("garis").onpointerleave = () => { gambarGrafik(); tip(""); };
 
 $("saring").oninput = () => { tampil = 30; gambarHasil(false); };
 $("lagi").onclick = () => { tampil += 30; gambarHasil(); };
-
-function pakaiTema(tema) {
-  document.documentElement.dataset.bsTheme = tema;
-  gambarGrafik();
-}
-$("tema").onclick = () => {
-  const tema = document.documentElement.dataset.bsTheme === "dark" ? "light" : "dark";
-  localStorage.setItem("tema", tema);
-  pakaiTema(tema);
-};
-pakaiTema(localStorage.getItem("tema") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
 
 // Pintasan keyboard di halaman proses, selama fokus tidak di dalam kontrol.
 addEventListener("keydown", e => {
