@@ -119,7 +119,8 @@
           <dl><div><dt>Perbandingan</dt><dd id="banding-iteratif">0</dd></div><div><dt id="labelTahap-iteratif">Ukuran blok</dt><dd id="tahap-iteratif">-</dd></div></dl>
         </div>
         <div class="kotak"><div id="rentang-iteratif" class="rentang"></div><div id="batang-iteratif" class="batang" role="img"></div></div>
-        <p class="peta-judul">Peta penggabungan, klik kotak untuk melompat</p>
+        <h3 class="peta-judul">Peta penggabungan (klik kotak untuk melompat)</h3>
+        <p class="peta-arti"><span><i></i>Belum</span><span><i class="sudah"></i>Sudah</span><span><i class="kini"></i>Sedang digabung</span><span>Kotak lebar = data lebih banyak</span></p>
         <div id="peta-iteratif" class="peta"></div>
       </article>
       <article class="jalur rek" id="jalur-rekursif">
@@ -128,7 +129,8 @@
           <dl><div><dt>Perbandingan</dt><dd id="banding-rekursif">0</dd></div><div><dt id="labelTahap-rekursif">Kedalaman</dt><dd id="tahap-rekursif">-</dd></div></dl>
         </div>
         <div class="kotak"><div id="rentang-rekursif" class="rentang"></div><div id="batang-rekursif" class="batang" role="img"></div></div>
-        <p class="peta-judul">Peta penggabungan, klik kotak untuk melompat</p>
+        <h3 class="peta-judul">Peta penggabungan (klik kotak untuk melompat)</h3>
+        <p class="peta-arti"><span><i></i>Belum</span><span><i class="sudah"></i>Sudah</span><span><i class="kini"></i>Sedang digabung</span><span>Kotak lebar = data lebih banyak</span></p>
         <div id="peta-rekursif" class="peta"></div>
       </article>
     </div>
@@ -143,9 +145,14 @@
         <input id="geser" type="range" class="form-range" min="0" value="0" aria-label="Posisi langkah">
         <output id="posisi"></output>
       </div>
-      <label class="dok-cepat">Kecepatan
-        <input id="speed" type="range" class="form-range" min="1" max="5" value="3">
-      </label>
+      <div class="dok-cepat">
+        <label for="speedMs">Jeda<span class="panjang"> tiap langkah</span></label>
+        <input id="speedMs" type="number" class="form-control" min="1" max="2000" value="300">
+        <span>ms</span>
+        <span class="panjang">Cepat</span>
+        <input id="speed" type="range" class="form-range" min="1" max="2000" value="300" aria-label="Geser jeda tiap langkah dalam milidetik">
+        <span class="panjang">Lambat</span>
+      </div>
     </div>
     </div>
 

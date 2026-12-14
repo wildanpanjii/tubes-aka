@@ -4,7 +4,6 @@ const pilih = nama => document.querySelector(`input[name="${nama}"]:checked`).va
 const ALGO = ["iteratif", "rekursif"];
 const NAMA = { iteratif: "Iteratif", rekursif: "Rekursif" };
 const HALAMAN = ["data", "proses", "waktu", "hasil"];
-const JEDA = [1200, 700, 350, 150, 50];
 const tanpaGerak = matchMedia("(prefers-reduced-motion: reduce)");
 const warna = nama => getComputedStyle(document.documentElement).getPropertyValue("--" + nama).trim();
 
@@ -172,11 +171,11 @@ function buatPeta() {
   for (const a of ALGO) {
     const semua = sim[a].langkah;
     const maks = Math.max(...semua.map(l => l.tingkat));
-    $("peta-" + a).style.height = maks * 12 + "px";
+    $("peta-" + a).style.height = maks * 18 + "px";
     $("peta-" + a).innerHTML = semua.map((l, i) => {
       const baris = a === "iteratif" ? maks - l.tingkat : l.tingkat - 1;
       return `<button type="button" tabindex="-1" data-i="${i + 1}" aria-label="Langkah ${i + 1}: gabung indeks ${l.lo} sampai ${l.hi - 1}" ` +
-        `style="left:${100 * l.lo / n}%;width:${100 * (l.hi - l.lo) / n}%;top:${baris * 12}px"></button>`;
+        `style="left:${100 * l.lo / n}%;width:${100 * (l.hi - l.lo) / n}%;top:${baris * 18}px"></button>`;
     }).join("");
   }
 }
@@ -186,7 +185,7 @@ function gambar() {
   const n = sim.data.length;
   $("geser").value = langkah;
   $("posisi").textContent = `${langkah} / ${sim.total}`;
-  const jeda = JEDA[$("speed").value - 1];
+  const jeda = +$("speed").value;
   document.documentElement.style.setProperty("--durasi", Math.min(jeda * 0.8, 600) + "ms");
 
   for (const a of ALGO) {
@@ -252,7 +251,7 @@ function putar() {
   const maju = () => {
     gambar();
     if (langkah >= sim.total) { berhenti(); return; }
-    timer = setTimeout(() => { langkah++; maju(); }, JEDA[$("speed").value - 1]);
+    timer = setTimeout(() => { langkah++; maju(); }, +$("speed").value);
   };
   maju();
 }
@@ -434,7 +433,12 @@ $("prev").onclick = () => lompat(langkah - 1);
 $("next").onclick = () => lompat(langkah + 1);
 $("akhir").onclick = () => sim && lompat(sim.total);
 $("geser").oninput = () => lompat(+$("geser").value);
-$("speed").oninput = gambar;
+// Jeda bisa digeser atau diketik; keduanya selalu menunjukkan angka yang sama.
+$("speed").oninput = () => { $("speedMs").value = $("speed").value; gambar(); };
+$("speedMs").onchange = () => {
+  $("speed").value = $("speedMs").value || 300;   // penggeser membatasi ke 1 sampai 2000
+  $("speed").oninput();
+};
 for (const a of ALGO) {
   $("peta-" + a).onclick = e => e.target.dataset.i && lompat(+e.target.dataset.i);
   $("batang-" + a).onpointermove = e => {
