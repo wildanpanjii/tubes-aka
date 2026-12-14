@@ -26,14 +26,14 @@ var pembanding = map[string]Pembanding{
 	"kata":    func(a, b Berita) int { return cmp.Compare(a.Kata, b.Kata) },
 }
 
-var algoritma = map[string]func([]Berita, Pembanding){
+var algoritma = map[string]func([]Berita, Pembanding, Catat){
 	"iteratif": mergeSortIteratif,
 	"rekursif": mergeSortRekursif,
 }
 
-// buatData menghasilkan berita dummy. Seed tetap agar hasil bisa diulang.
-func buatData(n int) []Berita {
-	r := rand.New(rand.NewPCG(42, 42))
+// buatData menghasilkan berita dummy. Seed yang sama memberi data yang sama.
+func buatData(n int, seed uint64) []Berita {
+	r := rand.New(rand.NewPCG(seed, 42))
 	awal := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 	data := make([]Berita, n)
 	for i := range data {
@@ -51,7 +51,7 @@ func buatData(n int) []Berita {
 // ukur mengembalikan waktu satu kali sort dalam milidetik: median dari 5 putaran
 // (ditambah 1 pemanasan). Data kecil disort berkali-kali lalu dirata-rata agar
 // terbaca timer. Penyalinan data tidak ikut diukur.
-func ukur(sort func([]Berita, Pembanding), data []Berita, c Pembanding) (float64, []Berita) {
+func ukur(sort func([]Berita, Pembanding, Catat), data []Berita, c Pembanding) (float64, []Berita) {
 	batch := max(1, 200000/len(data))
 	salinan := make([][]Berita, batch)
 	var waktu []float64
@@ -61,7 +61,7 @@ func ukur(sort func([]Berita, Pembanding), data []Berita, c Pembanding) (float64
 		}
 		mulai := time.Now()
 		for _, s := range salinan {
-			sort(s, c)
+			sort(s, c, nil)
 		}
 		if putaran > 0 {
 			waktu = append(waktu, float64(time.Since(mulai).Nanoseconds())/1e6/float64(batch))
@@ -75,6 +75,7 @@ type hasil struct {
 	Algoritma string  `json:"algoritma"`
 	Ms        float64 `json:"ms"`
 	Benar     bool    `json:"benar"`
+	Banding   int     `json:"perbandingan"`
 }
 
 // Satu pengukuran pada satu waktu, agar permintaan tidak saling mengganggu.
@@ -97,24 +98,50 @@ func run(w http.ResponseWriter, r *http.Request) {
 	kunciUkur.Lock()
 	defer kunciUkur.Unlock()
 
-	data := buatData(n)
-	switch q.Get("kondisi") {
-	case "terurut":
-		slices.SortStableFunc(data, c)
-	case "terbalik":
-		slices.SortStableFunc(data, func(a, b Berita) int { return c(b, a) })
-	}
+	data := buatData(n, 42)
+	susun(data, q.Get("kondisi"), c)
 	acuan := slices.Clone(data)
 	slices.SortStableFunc(acuan, c)
 
 	var daftar []hasil
 	for _, x := range nama {
 		ms, terurut := ukur(algoritma[x], data, c)
-		daftar = append(daftar, hasil{x, ms, slices.Equal(terurut, acuan)})
+		banding := 0
+		algoritma[x](slices.Clone(data), hitung(c, &banding), nil) // di luar waktu ukur
+		daftar = append(daftar, hasil{x, ms, slices.Equal(terurut, acuan), banding})
 	}
 
+	kirim(w, map[string]any{"hasil": daftar, "contoh": acuan[:min(3, n)]})
+}
+
+// susun menata data sesuai kondisi: acak (biarkan), terurut, atau terbalik.
+func susun(data []Berita, kondisi string, c Pembanding) {
+	switch kondisi {
+	case "terurut":
+		slices.SortStableFunc(data, c)
+	case "terbalik":
+		slices.SortStableFunc(data, func(a, b Berita) int { return c(b, a) })
+	}
+}
+
+// GET /api/data?n=14&seed=1&key=tanggal&kondisi=acak
+func dataBerita(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	n, err := strconv.Atoi(q.Get("n"))
+	seed, err2 := strconv.ParseUint(q.Get("seed"), 10, 64)
+	c := pembanding[q.Get("key")]
+	if err != nil || err2 != nil || c == nil || n < 2 || n > 200 {
+		http.Error(w, "parameter tidak valid (n: 2-200)", http.StatusBadRequest)
+		return
+	}
+	data := buatData(n, seed)
+	susun(data, q.Get("kondisi"), c)
+	kirim(w, data)
+}
+
+func kirim(w http.ResponseWriter, isi any) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]any{"hasil": daftar, "contoh": acuan[:min(3, n)]})
+	json.NewEncoder(w).Encode(isi)
 }
 
 func main() {
@@ -124,6 +151,8 @@ func main() {
 	}
 	http.Handle("/", http.FileServerFS(halaman))
 	http.HandleFunc("/api/run", run)
+	http.HandleFunc("/api/data", dataBerita)
+	http.HandleFunc("/api/simulasi", simulasi)
 	log.Println("Buka http://localhost:8765")
 	log.Fatal(http.ListenAndServe("127.0.0.1:8765", nil))
 }

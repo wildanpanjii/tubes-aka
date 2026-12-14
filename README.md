@@ -8,17 +8,62 @@ Menghitung frekuensi kemunculan suatu istilah/tokoh dalam kumpulan artikel berit
 
 ## Merge Sort: Iteratif vs Rekursif
 
-### Menjalankan
-Butuh Go. Di folder ini:
+Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top-down), dengan animasi langkah demi langkah, ringkasan statistik, dan grafik running time. Dibuat dengan Go, HTML, CSS, JavaScript, dan Bootstrap.
+
+## Struktur File
+
+| File | Penjelasan |
+|---|---|
+| `sort.go` | `merge` dan kedua versi Merge Sort |
+| `main.go` | data berita, pengukuran waktu, server |
+| `simulasi.go` | pencatatan langkah untuk animasi |
+| `static/index.html`, `style.css`, `app.js` | tampilan, animasi, tabel, grafik |
+| `sort_test.go` | tes kebenaran |
+
+## Cara Menjalankan
+
+Pasang Go (1.25 atau lebih baru), lalu di folder proyek:
 
     go run .
 
-Lalu buka http://localhost:8765 (Bootstrap diambil dari internet).
+Buka http://localhost:8765. Bootstrap diambil dari internet. Tes: `go test ./...`
 
-### Isi
-| File | Isi |
-|---|---|
-| `sort.go` | `merge`, `mergeSortRekursif`, `mergeSortIteratif` |
-| `main.go` | data berita dummy, pengukuran waktu, server |
-| `static/index.html` | tampilan, tabel, grafik |
-| `sort_test.go` | tes kebenaran (`go test`) |
+## Cara Pakai
+1. Atur urutan (tanggal atau kata kunci), dataset, ukuran (2 sampai 200), kondisi data, dan kecepatan animasi.
+2. Klik **Mulai Simulasi**. Putar, jeda, atau geser langkahnya.
+3. Lihat tab **Ringkasan Statistik** dan **Grafik Perbandingan**.
+4. Tab **Running Time per Ukuran**: pilih algoritma dan daftar ukuran, lalu **Ukur running time**.
+
+## Lokasi Algoritma (`sort.go`)
+
+### Penggabungan: `merge`, baris 21–36
+Dipakai kedua versi. Membandingkan elemen terdepan bagian kiri dan kanan, menyalin yang lebih kecil ke buffer, lalu menyalin hasilnya kembali. Jika sama, elemen kiri didahulukan (stabil).
+
+### Rekursif: `mergeSortRekursif` dan `rekursif`, baris 39–55
+
+    MergeSortRekursif(A)
+        jika panjang(A) <= 1 maka kembali        // basis
+        mid <- panjang(A) div 2
+        MergeSortRekursif(A[0 .. mid-1])
+        MergeSortRekursif(A[mid .. akhir])
+        Merge(A, mid)
+
+T(n) = 2T(n/2) + cn = Θ(n log n). Memori: buffer O(n) dan call stack O(log n).
+
+### Iteratif: `mergeSortIteratif`, baris 58–72
+
+    MergeSortIteratif(A, n)
+        w <- 1
+        selama w < n
+            untuk lo <- 0; lo < n - w; lo <- lo + 2w
+                Merge(A[lo .. min(lo+2w, n)-1], w)
+            w <- 2w
+
+⌈log₂ n⌉ putaran, masing-masing O(n), sehingga Θ(n log n). Memori: buffer O(n), tanpa call stack rekursi.
+
+## Pengukuran Performa
+- Fungsi `ukur` di `main.go` memakai `time.Now()` / `time.Since()` di server.
+- Data kecil disalin banyak kali lalu disort sekaligus, hasilnya dirata-rata. Diambil median 5 putaran setelah 1 pemanasan. Waktu menyalin tidak ikut diukur.
+- Animasi dan hitungan perbandingan dijalankan terpisah, jadi tidak ikut memengaruhi waktu.
+- Hasil urut dicocokkan dengan `slices.SortStableFunc`.
+- Data berita saat ini dibangkitkan program, belum dari Indonesian News Title Dataset.
