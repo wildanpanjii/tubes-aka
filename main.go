@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
-	"math/rand/v2"
 	"net/http"
+	"os"
 	"slices"
 	"strconv"
 	"sync"
@@ -18,34 +18,14 @@ import (
 //go:embed static
 var static embed.FS
 
-var kataKunci = []string{"ekonomi", "politik", "pendidikan", "kesehatan", "teknologi", "olahraga",
-	"budaya", "hukum", "lingkungan", "pariwisata", "pemilu", "banjir", "harga", "pasar", "bencana"}
-
 var pembanding = map[string]Pembanding{
 	"tanggal": func(a, b Berita) int { return cmp.Compare(a.Tanggal, b.Tanggal) },
-	"kata":    func(a, b Berita) int { return cmp.Compare(a.Kata, b.Kata) },
+	"kata":    func(a, b Berita) int { return cmp.Compare(b.Skor, a.Skor) }, // paling relevan dulu
 }
 
 var algoritma = map[string]func([]Berita, Pembanding, Catat){
 	"iteratif": mergeSortIteratif,
 	"rekursif": mergeSortRekursif,
-}
-
-// buatData menghasilkan berita dummy. Seed yang sama memberi data yang sama.
-func buatData(n int, seed uint64) []Berita {
-	r := rand.New(rand.NewPCG(seed, 42))
-	awal := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
-	data := make([]Berita, n)
-	for i := range data {
-		kata := kataKunci[r.IntN(len(kataKunci))]
-		data[i] = Berita{
-			ID:      i,
-			Judul:   fmt.Sprintf("Berita #%d tentang %s", i+1, kata),
-			Kata:    kata,
-			Tanggal: awal.AddDate(0, 0, r.IntN(1826)).Unix(), // 5 tahun
-		}
-	}
-	return data
 }
 
 // ukur mengembalikan waktu satu kali sort dalam milidetik: median dari 5 putaran
@@ -81,7 +61,7 @@ type hasil struct {
 // Satu pengukuran pada satu waktu, agar permintaan tidak saling mengganggu.
 var kunciUkur sync.Mutex
 
-// GET /api/run?n=1000&algo=both&key=tanggal&kondisi=acak
+// GET /api/run?n=1000&algo=both&key=tanggal&kondisi=acak&cari=corona
 func run(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	n, err := strconv.Atoi(q.Get("n"))
@@ -90,8 +70,8 @@ func run(w http.ResponseWriter, r *http.Request) {
 	if q.Get("algo") == "both" {
 		nama = []string{"iteratif", "rekursif"}
 	}
-	if err != nil || n < 1 || n > 200000 || c == nil || algoritma[nama[0]] == nil {
-		http.Error(w, "parameter tidak valid (n: 1-200000)", http.StatusBadRequest)
+	if err != nil || n < 1 || n > len(semua) || c == nil || algoritma[nama[0]] == nil {
+		http.Error(w, fmt.Sprintf("parameter tidak valid (n: 1-%d)", len(semua)), http.StatusBadRequest)
 		return
 	}
 
@@ -99,6 +79,7 @@ func run(w http.ResponseWriter, r *http.Request) {
 	defer kunciUkur.Unlock()
 
 	data := buatData(n, 42)
+	beriSkor(data, q.Get("cari"))
 	susun(data, q.Get("kondisi"), c)
 	acuan := slices.Clone(data)
 	slices.SortStableFunc(acuan, c)
@@ -135,6 +116,7 @@ func dataBerita(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	data := buatData(n, seed)
+	beriSkor(data, q.Get("cari"))
 	susun(data, q.Get("kondisi"), c)
 	kirim(w, data)
 }
@@ -145,6 +127,11 @@ func kirim(w http.ResponseWriter, isi any) {
 }
 
 func main() {
+	var err error
+	if semua, err = muatCSV(lokasiDataset); err != nil {
+		log.Fatalf("Dataset tidak bisa dibaca: %v\nUnduh dari https://www.kaggle.com/datasets/ibamibrahim/indonesian-news-title lalu taruh di %s", err, lokasiDataset)
+	}
+	log.Printf("%d berita dimuat", len(semua))
 	halaman, err := fs.Sub(static, "static")
 	if err != nil {
 		log.Fatal(err)
@@ -153,6 +140,7 @@ func main() {
 	http.HandleFunc("/api/run", run)
 	http.HandleFunc("/api/data", dataBerita)
 	http.HandleFunc("/api/simulasi", simulasi)
-	log.Println("Buka http://localhost:8765")
-	log.Fatal(http.ListenAndServe("127.0.0.1:8765", nil))
+	port := cmp.Or(os.Getenv("PORT"), "8765")
+	log.Println("Buka http://localhost:" + port)
+	log.Fatal(http.ListenAndServe("127.0.0.1:"+port, nil))
 }

@@ -15,10 +15,16 @@ Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top
 | File | Penjelasan |
 |---|---|
 | `sort.go` | `merge` dan kedua versi Merge Sort |
+| `data.go` | membaca dataset, mengambil sampel, menghitung relevansi |
 | `main.go` | data berita, pengukuran waktu, server |
 | `simulasi.go` | pencatatan langkah untuk animasi |
 | `static/index.html`, `style.css`, `app.js` | tampilan, animasi, tabel, grafik |
 | `sort_test.go` | tes kebenaran |
+
+## Dataset
+[Indonesian News Title Dataset](https://www.kaggle.com/datasets/ibamibrahim/indonesian-news-title) (Kaggle), 91.017 judul berita. Tidak disertakan di repo ini. Unduh, ekstrak, lalu taruh di:
+
+    data/indonesian-news-title.csv
 
 ## Cara Menjalankan
 
@@ -26,10 +32,10 @@ Pasang Go (1.25 atau lebih baru), lalu di folder proyek:
 
     go run .
 
-Buka http://localhost:8765. Bootstrap diambil dari internet. Tes: `go test ./...`
+Buka http://localhost:8765 (port bisa diganti lewat variabel `PORT`). Bootstrap diambil dari internet. Tes: `go test ./...`
 
 ## Cara Pakai
-1. Atur urutan (tanggal atau kata kunci), dataset, ukuran (2 sampai 200), kondisi data, dan kecepatan animasi.
+1. Atur urutan (tanggal publikasi, atau relevansi: banyaknya kata kunci muncul di judul), dataset, ukuran (2 sampai 200), kondisi data, dan kecepatan animasi.
 2. Klik **Mulai Simulasi**. Putar, jeda, atau geser langkahnya.
 3. Lihat tab **Ringkasan Statistik** dan **Grafik Perbandingan**.
 4. Tab **Running Time per Ukuran**: pilih algoritma dan daftar ukuran, lalu **Ukur running time**.
@@ -66,4 +72,4 @@ T(n) = 2T(n/2) + cn = Θ(n log n). Memori: buffer O(n) dan call stack O(log n).
 - Data kecil disalin banyak kali lalu disort sekaligus, hasilnya dirata-rata. Diambil median 5 putaran setelah 1 pemanasan. Waktu menyalin tidak ikut diukur.
 - Animasi dan hitungan perbandingan dijalankan terpisah, jadi tidak ikut memengaruhi waktu.
 - Hasil urut dicocokkan dengan `slices.SortStableFunc`.
-- Data berita saat ini dibangkitkan program, belum dari Indonesian News Title Dataset.
+- Data uji adalah sampel acak tanpa pengulangan dari dataset, dengan seed tetap. Ukuran maksimum 91.017.

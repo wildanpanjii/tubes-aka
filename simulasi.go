@@ -58,10 +58,11 @@ func telusuri(nama string, data []Berita, c Pembanding) jejak {
 	return j
 }
 
-// POST /api/simulasi {"key":"tanggal","data":[...]}
+// POST /api/simulasi {"key":"tanggal","cari":"","data":[...]}
 func simulasi(w http.ResponseWriter, r *http.Request) {
 	var minta struct {
 		Key  string   `json:"key"`
+		Cari string   `json:"cari"`
 		Data []Berita `json:"data"`
 	}
 	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&minta)
@@ -73,11 +74,13 @@ func simulasi(w http.ResponseWriter, r *http.Request) {
 	for i := range minta.Data {
 		minta.Data[i].ID = i
 	}
+	beriSkor(minta.Data, minta.Cari)
 
 	kunciUkur.Lock()
 	defer kunciUkur.Unlock()
 
 	kirim(w, map[string]any{
+		"data":     minta.Data, // sudah berisi skor
 		"iteratif": telusuri("iteratif", minta.Data, c),
 		"rekursif": telusuri("rekursif", minta.Data, c),
 		"buffer":   len(minta.Data) * int(unsafe.Sizeof(Berita{})), // memori tambahan merge

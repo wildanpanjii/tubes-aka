@@ -2,10 +2,11 @@ package main
 
 // Berita adalah satu data yang diurutkan.
 type Berita struct {
-	ID      int    `json:"id"`
-	Judul   string `json:"judul"`
-	Kata    string `json:"kata"`
-	Tanggal int64  `json:"tanggal"` // detik Unix
+	ID       int    `json:"id"`
+	Judul    string `json:"judul"`
+	Kategori string `json:"kategori"`
+	Tanggal  int64  `json:"tanggal"` // detik Unix
+	Skor     int    `json:"skor"`    // relevansi terhadap kata kunci
 }
 
 // Pembanding bernilai negatif jika a harus berada sebelum b.

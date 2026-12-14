@@ -2,14 +2,39 @@ package main
 
 import (
 	"math/bits"
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 )
+
+// Tes tidak bergantung pada file dataset: datanya dibuat di sini.
+func TestMain(m *testing.M) {
+	for i := range 2000 {
+		judul := []string{"Corona di Jakarta", "Harga naik", "Corona corona lagi"}[i%3]
+		semua = append(semua, Berita{Judul: judul, Tanggal: int64((i * 7919) % 311)})
+	}
+	os.Exit(m.Run())
+}
+
+func TestMuatCSV(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "a.csv")
+	os.WriteFile(f, []byte("date,url,title,category\n02/26/2020,u,\"Corona, lagi\",news\n"), 0o600)
+	d, err := muatCSV(f)
+	if err != nil || len(d) != 1 || d[0].Judul != "Corona, lagi" || d[0].Tanggal != 1582675200 {
+		t.Fatal(d, err)
+	}
+	beriSkor(d, " CORONA ")
+	if d[0].Skor != 1 {
+		t.Fatal("skor", d[0].Skor)
+	}
+}
 
 func TestKeduaVersiSamaDenganSortStabil(t *testing.T) {
 	for _, n := range []int{0, 1, 2, 3, 5, 8, 17, 100, 1023, 1024, 1025} {
 		for namaKunci, c := range pembanding {
 			data := buatData(n, 42)
+			beriSkor(data, "corona")
 			acuan := slices.Clone(data)
 			slices.SortStableFunc(acuan, c)
 			for nama, sort := range algoritma {

@@ -11,7 +11,8 @@ let timer = null;
 
 const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const tgl = b => b.tanggal ? new Date(b.tanggal * 1000).toISOString().slice(0, 10) : "";
-const nilai = b => $("key").value === "tanggal" ? tgl(b) : b.kata;
+const nilai = b => $("key").value === "tanggal" ? tgl(b) : b.skor;
+const info = b => aman(`${b.judul} | ${b.kategori} | ${tgl(b)}`);
 
 async function minta(url, opsi) {
   const res = await fetch(url, opsi);
@@ -29,16 +30,17 @@ function dataDariInput() {
   const isi = $("teks").value.split(",").map(s => s.trim()).filter(Boolean);
   if (isi.length < 2 || isi.length > 200) throw new Error("Masukkan 2 sampai 200 nilai.");
   return isi.map((s, i) => {
+    if ($("key").value === "kata") return { judul: s };
     const waktu = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(s) : NaN;
-    if ($("key").value === "tanggal" && isNaN(waktu)) throw new Error(`"${s}" bukan tanggal YYYY-MM-DD.`);
-    return { judul: `Berita #${i + 1}`, kata: $("key").value === "kata" || isNaN(waktu) ? s.toLowerCase() : "", tanggal: isNaN(waktu) ? 0 : waktu / 1000 };
+    if (isNaN(waktu)) throw new Error(`"${s}" bukan tanggal YYYY-MM-DD.`);
+    return { judul: `Berita #${i + 1}`, tanggal: waktu / 1000 };
   });
 }
 
 async function muatData() {
   if ($("jInput").checked) return dataDariInput();
   return minta("/api/data?" + new URLSearchParams(
-    { n: $("n").value, seed, key: $("key").value, kondisi: $("kondisi").value }));
+    { n: $("n").value, seed, key: $("key").value, kondisi: $("kondisi").value, cari: $("cari").value }));
 }
 
 async function segarkan() {
@@ -51,7 +53,7 @@ async function segarkan() {
   for (const id of ["barWaktu", "barLangkah"]) $(id).getContext("2d").clearRect(0, 0, 440, 320);
   try {
     data = await muatData();
-    $("preview").textContent = data.slice(0, 50).map((b, i) => `${i}. ${nilai(b)}`).join("\n") +
+    $("preview").textContent = data.slice(0, 50).map((b, i) => `${i}. ${$("key").value === "tanggal" ? tgl(b) : b.judul}`).join("\n") +
       (data.length > 50 ? "\n..." : "") + `\n\nJumlah: ${data.length} berita`;
     tampilPesan("Data siap. Klik Mulai Simulasi.");
   } catch (e) {
@@ -112,7 +114,7 @@ function gambarLangkah() {
 
 // Satu batang per berita. Tingginya mengikuti peringkat nilainya.
 function buatBatang() {
-  const kunci = b => $("key").value === "tanggal" ? b.tanggal : b.kata;
+  const kunci = b => $("key").value === "tanggal" ? b.tanggal : b.skor;
   const unik = [...new Set(sim.data.map(kunci))].sort((x, y) => x < y ? -1 : 1);
   const n = sim.data.length;
   for (const a of ALGO) {
@@ -125,7 +127,7 @@ function buatBatang() {
     wadah.innerHTML = sim.data.map((b, id) => {
       const tinggi = 100 * (unik.indexOf(kunci(b)) + 1) / unik.length;
       return `<div class="bar" style="left:${100 * id / n}%;width:${100 / n}%;height:${tinggi}%" ` +
-        `title="${aman(b.judul)} | ${aman(b.kata)} | ${tgl(b)}"><span>${aman(nilai(b))}</span></div>`;
+        `title="${info(b)}"><span>${aman(nilai(b))}</span></div>`;
     }).join("");
   }
   aturDurasi();
@@ -167,7 +169,8 @@ async function mulai() {
   try {
     data = await muatData();
     tampilPesan("Menjalankan kedua algoritma ...");
-    const jawab = await minta("/api/simulasi", { method: "POST", body: JSON.stringify({ key: $("key").value, data }) });
+    const jawab = await minta("/api/simulasi", { method: "POST", body: JSON.stringify({ key: $("key").value, cari: $("cari").value, data }) });
+    if (jawab.data) data = jawab.data;
     sim = { ...jawab, data, keadaan: {} };
     for (const a of ALGO) sim.keadaan[a] = susunKeadaan(sim[a], data.length);
     buatBatang();
@@ -201,7 +204,7 @@ function tampilStatistik() {
   ].map(kolom => `<div class="col-md-4">${kolom}</div>`).join("");
   $("simpulan").classList.remove("d-none");
   $("simpulan").innerHTML = `<h3 class="h5">Kesimpulan Analisis</h3>
-    <p><b>Data:</b> ${sim.data.length} berita, diurutkan menurut ${$("key").value === "tanggal" ? "tanggal publikasi" : "kata kunci"}.</p>
+    <p><b>Data:</b> ${sim.data.length} berita, diurutkan menurut ${$("key").value === "tanggal" ? "tanggal publikasi" : "relevansi kata kunci \"" + aman($("cari").value) + "\""}.</p>
     <p><b>Waktu:</b> ${cepat} lebih cepat ${persen.toFixed(2)}% pada percobaan ini. Untuk data kecil selisihnya mudah berubah.</p>
     <p><b>Memori:</b> keduanya memakai buffer O(n). Rekursif menambah call stack sedalam ${rk.kedalaman} (O(log n)).</p>`;
   batang($("barWaktu"), "Waktu eksekusi (ms)", ALGO.map(a => ({ label: NAMA[a], v: sim[a].ms, warna: WARNA[a] })));
@@ -237,7 +240,7 @@ async function ukurRentang() {
   try {
     for (const n of sizes) {
       $("status").textContent = `Mengukur n = ${n} ...`;
-      const q = new URLSearchParams({ n, algo: $("algo").value, key: $("key").value, kondisi: $("kondisi").value });
+      const q = new URLSearchParams({ n, algo: $("algo").value, key: $("key").value, kondisi: $("kondisi").value, cari: $("cari").value });
       rows.push({ n, ...await minta("/api/run?" + q) });
     }
     tabel(rows);
@@ -311,10 +314,12 @@ $("speed").oninput = () => {
 };
 $("n").oninput = () => $("nVal").textContent = $("n").value;
 $("baru").onclick = () => { seed++; segarkan(); };
-for (const id of ["n", "key", "kondisi", "teks"]) $(id).onchange = segarkan;
+for (const id of ["n", "kondisi", "teks", "cari"]) $(id).onchange = segarkan;
+$("key").onchange = terapkanForm;
 function terapkanForm() {
   $("boxAcak").classList.toggle("d-none", $("jInput").checked);
   $("boxInput").classList.toggle("d-none", !$("jInput").checked);
+  $("boxCari").classList.toggle("d-none", $("key").value !== "kata");
   $("nVal").textContent = $("n").value;
   $("speedVal").textContent = $("speed").value;
   segarkan();

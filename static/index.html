@@ -17,13 +17,17 @@
       <label class="form-label mt-3" for="key">Urutkan berdasarkan</label>
       <select id="key" class="form-select">
         <option value="tanggal">Tanggal publikasi</option>
-        <option value="kata">Kata kunci</option>
+        <option value="kata">Relevansi kata kunci</option>
       </select>
+      <div id="boxCari" class="d-none">
+        <label class="form-label mt-3" for="cari">Kata kunci pencarian</label>
+        <input id="cari" class="form-control" value="corona">
+      </div>
 
       <div class="mt-3">Tipe dataset</div>
       <div class="form-check">
         <input class="form-check-input" type="radio" name="jenis" id="jAcak" value="acak" checked>
-        <label class="form-check-label" for="jAcak">Berita dibangkitkan</label>
+        <label class="form-check-label" for="jAcak">Dataset berita (acak)</label>
       </div>
       <div class="form-check">
         <input class="form-check-input" type="radio" name="jenis" id="jInput" value="input">
@@ -43,7 +47,7 @@
       </div>
 
       <div id="boxInput" class="d-none">
-        <label class="form-label mt-3" for="teks">Tanggal (YYYY-MM-DD) atau kata kunci, pisah koma</label>
+        <label class="form-label mt-3" for="teks">Tanggal (YYYY-MM-DD) atau judul berita, pisah koma</label>
         <textarea id="teks" class="form-control" rows="3">2024-03-05, 2021-07-19, 2023-01-02, 2020-11-30, 2022-08-17</textarea>
       </div>
 
@@ -101,7 +105,7 @@
             <div class="progress mt-2"><div id="progres-rekursif" class="progress-bar rek-bar"></div></div>
           </div>
         </div>
-        <p class="small mt-2 text-secondary">Sumbu tegak: peringkat nilai (tanggal atau abjad). Sumbu datar: posisi di array. Jingga berasal dari bagian kiri, merah dari bagian kanan yang sedang digabung, hijau berarti selesai. Arahkan kursor ke batang untuk melihat beritanya.</p>
+        <p class="small mt-2 text-secondary">Sumbu tegak: peringkat nilai (tanggal atau relevansi). Sumbu datar: posisi di array. Jingga berasal dari bagian kiri, merah dari bagian kanan yang sedang digabung, hijau berarti selesai. Arahkan kursor ke batang untuk melihat beritanya.</p>
       </section>
 
       <ul class="nav nav-tabs mt-4" role="tablist">
@@ -135,7 +139,7 @@
               </select>
             </div>
             <div class="col-md-9">
-              <label class="form-label" for="sizes">Ukuran input (pisah koma, 1 sampai 200000)</label>
+              <label class="form-label" for="sizes">Ukuran input (pisah koma, 1 sampai 91017)</label>
               <input id="sizes" class="form-control" value="1,10,20,50,100,200,500,1000,2000,5000,10000">
             </div>
             <div class="col-12">
