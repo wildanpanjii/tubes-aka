@@ -41,10 +41,9 @@ Pasang Go (1.25 atau lebih baru), lalu di folder proyek:
 Buka http://localhost:8765 (port bisa diganti lewat variabel `PORT`). Bootstrap diambil dari internet. Tes: `go test ./...`
 
 ## Cara Pakai
-1. Pilih dataset, lalu atur urutan (tanggal publikasi, atau relevansi: banyaknya kata kunci muncul di judul), dataset, ukuran (2 sampai 200), kondisi data, dan kecepatan animasi.
-2. Klik **Mulai Simulasi**. Putar, jeda, atau geser langkahnya.
-3. Lihat tab **Ringkasan Statistik** dan **Grafik Perbandingan**.
-4. Tab **Running Time per Ukuran**: pilih algoritma dan daftar ukuran, lalu **Ukur running time**.
+1. Atur data di bagian atas: dataset atau ketik sendiri, urutkan menurut tanggal terbit atau kata kunci, kondisi awal, algoritma, dan jumlah data (4 sampai 200). Perubahan langsung diterapkan.
+2. Tab **Amati langkah**: putar, jeda, atau geser langkahnya (panah kiri/kanan dan spasi juga bisa). Di bawahnya ada judul yang sedang digabung, tabel perbandingan, dan hasil urutan.
+3. Tab **Ukur waktu**: isi daftar ukuran, lalu klik **Ukur waktu** untuk grafik dan tabel running time.
 
 ## Lokasi Algoritma (`sort.go`)
 
