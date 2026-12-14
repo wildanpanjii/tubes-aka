@@ -44,17 +44,9 @@
       `<p>${c}</p><div class="panggung diam" role="img" aria-label="${c}">${keadaan(k).map(batang).join("")}</div>`).join("");
   }
 
-  // Judul asli dari dataset sebagai lapisan latar.
-  fetch("/api/data?n=14&seed=3&sumber=kaggle&key=tanggal&kondisi=acak&cari=")
-    .then(r => r.ok ? r.json() : [])
-    .then(data => data.forEach((b, i) => {
-      const el = document.createElement("span");
-      el.textContent = b.judul;
-      el.style.left = (i * 37 % 85) + "%";
-      el.style.top = (i * 53 % 92) + "%";
-      document.getElementById(i % 2 ? "lapis2" : "lapis1").append(el);
-    }))
-    .catch(() => {});   // hiasan saja, halaman tetap jalan tanpanya
+  // Hiasan pembuka: batang acak (belakang) dan batang terurut (depan).
+  document.getElementById("lapis1").innerHTML = awal.map(batang).join("");
+  document.getElementById("lapis2").innerHTML = keadaan(4).map(batang).join("");
 
   if (!gerak) return;
 
@@ -66,8 +58,8 @@
   function gulir() {
     menunggu = false;
     if (scrollY < innerHeight) {
-      document.getElementById("lapis1").style.transform = `translateY(${scrollY * 0.45}px)`;
-      document.getElementById("lapis2").style.transform = `translateY(${scrollY * -0.25}px)`;
+      document.getElementById("lapis1").style.transform = `translateY(${scrollY * 0.3}px)`;
+      document.getElementById("lapis2").style.transform = `translateY(${scrollY * -0.15}px)`;
     }
     tampil(Math.min(CERITA.length - 1, Math.floor(maju(cerita) * CERITA.length)));
     rel.style.transform = lebar.matches ? `translateX(${-maju(samping) * (rel.scrollWidth - innerWidth)}px)` : "";

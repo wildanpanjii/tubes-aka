@@ -15,12 +15,14 @@ h1, h2, h3 { font-family: var(--judul); letter-spacing: -.01em; }
 .hero h1 { max-width: 14ch; font-size: clamp(2.4rem, 6vw, 4.6rem); line-height: 1.05; }
 .hero p { max-width: 48ch; font-size: 1.2rem; }
 .hero-isi p, .hero-isi h1 { text-shadow: 0 0 18px #fff, 0 0 8px #fff; }
-.lapis { position: absolute; inset: 0 0 0 58%; pointer-events: none; }
-@media (max-width: 767px) { .lapis { inset: 76% 0 0 0; } .lapis-dekat, .lapis-jauh span:nth-child(n+5) { display: none; } }
+.lapis { position: absolute; right: 8%; display: flex; align-items: flex-end; gap: 6px; width: 34%; pointer-events: none; }
+.lapis i { flex: 1; border-radius: 4px 4px 0 0; }
+.lapis-jauh { top: 16%; height: 34%; }
+.lapis-jauh i { background: #cfd8e8; }
+.lapis-dekat { bottom: 16%; height: 34%; }
+.lapis-dekat i { background: #2b6cb0; }
+@media (max-width: 991px) { .lapis { display: none; } }
 .hero .btn { margin: 0 8px 8px 0; }
-.lapis span { position: absolute; white-space: nowrap; font-family: var(--judul); }
-.lapis-jauh span { font-size: 1rem; color: #c3cad8; }
-.lapis-dekat span { font-size: 1.6rem; color: #dde2ec; }
 
 /* Bagian tertahan: batang diurutkan sambil digulir */
 .cerita { padding: 64px 0; }
