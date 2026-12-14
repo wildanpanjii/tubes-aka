@@ -8,7 +8,7 @@ Menghitung frekuensi kemunculan suatu istilah/tokoh dalam kumpulan artikel berit
 
 ## Merge Sort: Iteratif vs Rekursif
 
-Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top-down), dengan animasi batang langkah demi langkah, ringkasan statistik, dan grafik running time. Dibuat dengan Go, HTML, CSS, JavaScript, dan Bootstrap.
+Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top-down), dengan animasi batang langkah demi langkah, ringkasan statistik, dan grafik running time. Dibuat hanya dengan Go, HTML, dan JavaScript (branch `html`): tanpa CSS dan tanpa library; grafik digambar di canvas.
 
 ## Struktur File
 
@@ -18,7 +18,7 @@ Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top
 | `data.go` | membaca dataset, mengambil sampel, menghitung relevansi |
 | `main.go` | data berita, pengukuran waktu, server |
 | `simulasi.go` | pencatatan langkah untuk animasi |
-| `static/index.html`, `style.css` | isi halaman dan tampilan |
+| `static/index.html` | isi halaman |
 | `static/app.js` | visualisasi data: animasi, tabel, grafik |
 | `sort_test.go` | tes kebenaran |
 
@@ -38,13 +38,12 @@ Pasang Go (1.25 atau lebih baru), lalu di folder proyek:
 
     go run .
 
-Buka http://localhost:8765 (port bisa diganti lewat variabel `PORT`). Bootstrap diambil dari internet. Tes: `go test ./...`
+Buka http://localhost:8765 (port bisa diganti lewat variabel `PORT`). Tes: `go test ./...`
 
 ## Cara Pakai
-1. Pilih dataset, lalu atur urutan (tanggal publikasi, atau relevansi: banyaknya kata kunci muncul di judul), dataset, ukuran (2 sampai 200), kondisi data, dan kecepatan animasi.
-2. Klik **Mulai Simulasi**. Putar, jeda, atau geser langkahnya.
-3. Lihat tab **Ringkasan Statistik** dan **Grafik Perbandingan**.
-4. Tab **Running Time per Ukuran**: pilih algoritma dan daftar ukuran, lalu **Ukur running time**.
+1. Atur data di bagian atas: dataset atau ketik sendiri, urutkan menurut tanggal terbit atau kata kunci, kondisi awal, algoritma, dan jumlah data (4 sampai 200). Perubahan langsung diterapkan.
+2. **Amati langkah**: putar, jeda, atau geser langkahnya. Di bawahnya ada judul yang sedang digabung, tabel perbandingan, dan hasil urutan.
+3. **Ukur waktu**: isi daftar ukuran, lalu klik **Ukur waktu** untuk grafik dan tabel running time.
 
 ## Lokasi Algoritma (`sort.go`)
 
