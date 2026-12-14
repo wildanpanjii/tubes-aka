@@ -1,7 +1,7 @@
 ## Kelompok - ? 
 # Anggota:
-# - Wildan Panji pranowo 1030125..
-# - Muhammad Zikri Fachrezi 103012500040
+    - Wildan Panji pranowo 1030125..
+    - Muhammad Zikri Fachrezi 103012500040
 
 # TUBES_AKA
 Menghitung frekuensi kemunculan suatu istilah/tokoh dalam kumpulan artikel berita pada Indonesian News Title Dataset.
