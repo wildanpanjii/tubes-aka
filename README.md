@@ -8,7 +8,7 @@ Menghitung frekuensi kemunculan suatu istilah/tokoh dalam kumpulan artikel berit
 
 ## Merge Sort: Iteratif vs Rekursif
 
-Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top-down), dengan animasi langkah demi langkah, ringkasan statistik, dan grafik running time. Dibuat dengan Go, HTML, CSS, JavaScript, dan Bootstrap.
+Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top-down), dengan animasi batang langkah demi langkah, ringkasan statistik, dan grafik running time. Dibuat dengan Go, HTML, CSS, JavaScript, dan Bootstrap.
 
 ## Struktur File
 

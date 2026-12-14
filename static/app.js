@@ -88,11 +88,12 @@ function gambarLangkah() {
     const { urutan, sisi, l } = semua[i];
     const habis = i === total;
 
-    $("kotak-" + a).innerHTML = urutan.map((id, pos) => {
-      const b = sim.data[id];
-      const kelas = habis ? "selesai" : (sisi[pos] || "");
-      return `<div class="sel ${kelas}" title="${aman(b.judul)} | ${aman(b.kata)} | ${tgl(b)}">${aman(nilai(b))}<small>${pos}</small></div>`;
-    }).join("");
+    // Batang tidak dibuat ulang, hanya posisinya diubah, sehingga CSS menggesernya.
+    const batang = $("kotak-" + a).children;
+    urutan.forEach((id, pos) => {
+      batang[id].style.left = (100 * pos / urutan.length) + "%";
+      batang[id].className = "bar " + (habis ? "selesai" : (sisi[pos] || ""));
+    });
 
     let info = `<p><b>Langkah:</b> ${i} / ${total}</p>`;
     if (l) {
@@ -107,6 +108,28 @@ function gambarLangkah() {
     $("info-" + a).innerHTML = info;
     $("progres-" + a).style.width = (100 * i / total) + "%";
   }
+}
+
+// Satu batang per berita. Tingginya mengikuti peringkat nilainya.
+function buatBatang() {
+  const kunci = b => $("key").value === "tanggal" ? b.tanggal : b.kata;
+  const unik = [...new Set(sim.data.map(kunci))].sort((x, y) => x < y ? -1 : 1);
+  const n = sim.data.length;
+  for (const a of ALGO) {
+    const wadah = $("kotak-" + a);
+    wadah.classList.toggle("berlabel", n <= 20);
+    wadah.innerHTML = sim.data.map((b, id) => {
+      const tinggi = 8 + 92 * (unik.indexOf(kunci(b)) + 1) / unik.length;
+      return `<div class="bar" style="left:${100 * id / n}%;width:${100 / n}%;height:${tinggi}%" ` +
+        `title="${aman(b.judul)} | ${aman(b.kata)} | ${tgl(b)}"><span>${aman(nilai(b))}</span></div>`;
+    }).join("");
+  }
+  aturDurasi();
+}
+
+// Geseran harus selesai sebelum langkah berikutnya.
+function aturDurasi() {
+  document.documentElement.style.setProperty("--durasi", Math.min(+$("speed").value * 0.8, 600) + "ms");
 }
 
 function berhenti() {
@@ -143,6 +166,7 @@ async function mulai() {
     const jawab = await minta("/api/simulasi", { method: "POST", body: JSON.stringify({ key: $("key").value, data }) });
     sim = { ...jawab, data, keadaan: {} };
     for (const a of ALGO) sim.keadaan[a] = susunKeadaan(sim[a], data.length);
+    buatBatang();
     $("geser").max = Math.max(...ALGO.map(a => sim[a].langkah.length));
     $("simulasi").classList.remove("d-none");
     tampilPesan(`Simulasi ${data.length} berita. Hasil urut kedua algoritma: ` +
@@ -277,7 +301,10 @@ $("next").onclick = () => lompat(langkah + 1);
 $("akhir").onclick = () => lompat(+$("geser").max);
 $("geser").oninput = () => lompat(+$("geser").value);
 $("ukur").onclick = ukurRentang;
-$("speed").oninput = () => $("speedVal").textContent = $("speed").value;
+$("speed").oninput = () => {
+  $("speedVal").textContent = $("speed").value;
+  aturDurasi();
+};
 $("n").oninput = () => $("nVal").textContent = $("n").value;
 $("baru").onclick = () => { seed++; segarkan(); };
 for (const id of ["n", "key", "kondisi", "teks"]) $(id).onchange = segarkan;
