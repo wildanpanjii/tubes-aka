@@ -1,7 +1,9 @@
 const $ = id => document.getElementById(id);
 const ALGO = ["iteratif", "rekursif"];
 const NAMA = { iteratif: "Iteratif", rekursif: "Rekursif" };
-const WARNA = { iteratif: "#22d3ee", rekursif: "#a78bfa" };
+const WARNA = { iteratif: "#0b6e7a", rekursif: "#5b3fc4" };
+const TINTA = "#17223b";
+const kurangiGerak = matchMedia("(prefers-reduced-motion: reduce)");
 
 let data = [];        // berita yang dipakai simulasi
 let seed = 1;
@@ -108,6 +110,7 @@ function gambarLangkah() {
       info += "<p>Data awal, belum ada yang digabung.</p>";
     }
     $("info-" + a).innerHTML = info;
+    $("kotak-" + a).setAttribute("aria-label", `Diagram batang ${NAMA[a]}, langkah ${i} dari ${total}`);
     $("progres-" + a).style.width = (100 * i / total) + "%";
   }
 }
@@ -137,7 +140,7 @@ function buatBatang() {
 
 // Geseran harus selesai sebelum langkah berikutnya.
 function aturDurasi() {
-  document.documentElement.style.setProperty("--durasi", Math.min(+$("speed").value * 0.8, 600) + "ms");
+  document.documentElement.style.setProperty("--durasi", (kurangiGerak.matches ? 0 : Math.min(+$("speed").value * 0.8, 600)) + "ms");
 }
 
 function berhenti() {
@@ -168,6 +171,7 @@ function lompat(ke) {
 async function mulai() {
   berhenti();
   $("mulai").disabled = true;
+  $("mulai").textContent = "Menjalankan...";
   try {
     data = await muatData();
     tampilPesan("Menjalankan kedua algoritma ...");
@@ -187,6 +191,7 @@ async function mulai() {
     tampilPesan(e.message, "warning");
   } finally {
     $("mulai").disabled = false;
+    $("mulai").textContent = "Mulai Simulasi";
   }
 }
 
@@ -220,14 +225,15 @@ function tampilStatistik() {
 function batang(c, judul, isi) {
   const g = c.getContext("2d"), W = c.width, H = c.height, p = 40;
   g.clearRect(0, 0, W, H);
-  g.textAlign = "center"; g.font = "13px system-ui"; g.fillStyle = "#e2e8f0";
+  c.setAttribute("aria-label", judul + ": " + isi.map(x => `${x.label} ${x.v}`).join(", "));
+  g.textAlign = "center"; g.font = "13px system-ui"; g.fillStyle = TINTA;
   g.fillText(judul, W / 2, 20);
   const maks = Math.max(...isi.map(x => x.v)) || 1, lebar = (W - 2 * p) / isi.length;
   isi.forEach((x, i) => {
     const tinggi = (x.v / maks) * (H - 2 * p - 30), kiri = p + i * lebar;
     g.fillStyle = x.warna;
     g.fillRect(kiri + lebar * .2, H - p - tinggi, lebar * .6, tinggi);
-    g.fillStyle = "#e2e8f0";
+    g.fillStyle = TINTA;
     g.fillText(Number.isInteger(x.v) ? x.v : x.v.toFixed(5), kiri + lebar / 2, H - p - tinggi - 6);
     g.fillText(x.label, kiri + lebar / 2, H - p + 18);
   });
@@ -270,6 +276,8 @@ function tabel(rows) {
 function garis(rows) {
   const c = $("garis"), g = c.getContext("2d"), W = c.width, H = c.height, p = 55;
   c.classList.remove("d-none");
+  c.setAttribute("aria-label", "Grafik running time. Pada n terbesar: " +
+    rows.at(-1).hasil.map(h => `${NAMA[h.algoritma]} ${h.ms.toFixed(3)} ms`).join(", "));
   g.clearRect(0, 0, W, H);
   const maxX = Math.max(...rows.map(r => r.n));
   const maxY = Math.max(...rows.flatMap(r => r.hasil.map(h => h.ms))) || 1;
@@ -278,7 +286,7 @@ function garis(rows) {
 
   g.strokeStyle = "#64748b"; g.lineWidth = 1;
   g.beginPath(); g.moveTo(p, p); g.lineTo(p, H - p); g.lineTo(W - p, H - p); g.stroke();
-  g.fillStyle = "#e2e8f0"; g.font = "12px system-ui";
+  g.fillStyle = TINTA; g.font = "12px system-ui";
   g.fillText("Running time (ms)", 5, p - 20);
   g.fillText("Input size (n)", W / 2 - 40, H - 12);
   for (let k = 0; k <= 4; k++) g.fillText((maxY * k / 4).toPrecision(3), 5, Y(maxY * k / 4) + 4);
@@ -296,7 +304,7 @@ function garis(rows) {
     g.stroke();
     rows.forEach(r => g.fillRect(X(r.n) - 3, Y(r.hasil[i].ms) - 3, 6, 6));
     g.fillRect(p + 10 + i * 100, p - 10, 12, 12);        // legenda
-    g.fillStyle = "#e2e8f0";
+    g.fillStyle = TINTA;
     g.fillText(NAMA[algoritma], p + 28 + i * 100, p);
   });
 }
