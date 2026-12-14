@@ -118,8 +118,12 @@ function buatBatang() {
   for (const a of ALGO) {
     const wadah = $("kotak-" + a);
     wadah.classList.toggle("berlabel", n <= 20);
+    wadah.classList.toggle("bercelah", n <= 100);
+    const skala = maks => [4, 3, 2, 1, 0].map(k => `<span>${Math.round(maks * k / 4)}</span>`);
+    $("y-" + a).innerHTML = skala(unik.length).join("");
+    $("x-" + a).innerHTML = skala(n).reverse().join("");
     wadah.innerHTML = sim.data.map((b, id) => {
-      const tinggi = 8 + 92 * (unik.indexOf(kunci(b)) + 1) / unik.length;
+      const tinggi = 100 * (unik.indexOf(kunci(b)) + 1) / unik.length;
       return `<div class="bar" style="left:${100 * id / n}%;width:${100 / n}%;height:${tinggi}%" ` +
         `title="${aman(b.judul)} | ${aman(b.kata)} | ${tgl(b)}"><span>${aman(nilai(b))}</span></div>`;
     }).join("");

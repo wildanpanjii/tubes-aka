@@ -31,8 +31,8 @@
       </div>
 
       <div id="boxAcak">
-        <label class="form-label mt-3" for="n">Ukuran data: <b id="nVal">14</b> berita</label>
-        <input id="n" type="range" class="form-range" min="2" max="200" value="14">
+        <label class="form-label mt-3" for="n">Ukuran data: <b id="nVal">50</b> berita</label>
+        <input id="n" type="range" class="form-range" min="2" max="200" value="50">
         <label class="form-label" for="kondisi">Kondisi data</label>
         <select id="kondisi" class="form-select">
           <option value="acak">Acak</option>
@@ -76,22 +76,32 @@
         <input id="geser" type="range" class="form-range" min="0" value="0">
 
         <div class="row g-3">
-          <div class="col-xl-6">
+          <div class="col-md-6">
             <h3 class="h4 iter">Algoritma Iteratif</h3>
             <p class="small">Bottom-up: blok 1, 2, 4, ... digabung dengan loop</p>
-            <div id="kotak-iteratif" class="kotak"></div>
+            <div class="plot">
+              <div id="y-iteratif" class="sumbu-y"></div>
+              <div id="kotak-iteratif" class="kotak"></div>
+              <div></div>
+              <div id="x-iteratif" class="sumbu-x"></div>
+            </div>
             <div id="info-iteratif" class="status status-iter"></div>
             <div class="progress mt-2"><div id="progres-iteratif" class="progress-bar bg-info"></div></div>
           </div>
-          <div class="col-xl-6">
+          <div class="col-md-6">
             <h3 class="h4 rek">Algoritma Rekursif</h3>
             <p class="small">Top-down: belah dua, urutkan tiap bagian, lalu gabung</p>
-            <div id="kotak-rekursif" class="kotak"></div>
+            <div class="plot">
+              <div id="y-rekursif" class="sumbu-y"></div>
+              <div id="kotak-rekursif" class="kotak"></div>
+              <div></div>
+              <div id="x-rekursif" class="sumbu-x"></div>
+            </div>
             <div id="info-rekursif" class="status status-rek"></div>
             <div class="progress mt-2"><div id="progres-rekursif" class="progress-bar rek-bar"></div></div>
           </div>
         </div>
-        <p class="small mt-2 text-secondary">Tinggi batang mengikuti urutan tanggal atau abjad. Batang biru berasal dari bagian kiri, ungu dari bagian kanan yang baru digabung, hijau berarti selesai. Arahkan kursor ke batang untuk melihat beritanya.</p>
+        <p class="small mt-2 text-secondary">Sumbu tegak: peringkat nilai (tanggal atau abjad). Sumbu datar: posisi di array. Jingga berasal dari bagian kiri, merah dari bagian kanan yang sedang digabung, hijau berarti selesai. Arahkan kursor ke batang untuk melihat beritanya.</p>
       </section>
 
       <ul class="nav nav-tabs mt-4" role="tablist">

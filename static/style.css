@@ -4,13 +4,17 @@ body { background: linear-gradient(120deg, #070f2b 0%, #1b1a55 50%, #070f2b 100%
 .iter { color: #22d3ee; }
 .rek { color: #a78bfa; }
 .rek-bar { background: #a78bfa; }
-.kotak { position: relative; height: 260px; margin: 0 0 8px; background: rgba(15, 23, 42, .85); border-radius: 14px; overflow: hidden; }
-.bar { position: absolute; bottom: 0; background: #64748b; border: solid rgba(15, 23, 42, .85); border-width: 0 1px; border-radius: 6px 6px 0 0; transition: left var(--durasi, 250ms) ease, background-color var(--durasi, 250ms); }
+.plot { display: grid; grid-template-columns: 32px 1fr; column-gap: 6px; margin-bottom: 8px; padding: 14px 14px 6px 8px; background: #fff; border-radius: 10px; color: #222; font-size: 12px; }
+.sumbu-y { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; }
+.sumbu-x { display: flex; justify-content: space-between; padding-top: 2px; }
+.kotak { position: relative; height: 260px; border-left: 1px solid #222; border-bottom: 1px solid #222; overflow: hidden; }
+.bar { position: absolute; bottom: 0; background: #1f77b4; transition: left var(--durasi, 250ms) ease, background-color var(--durasi, 250ms); }
+.bercelah .bar { border: solid #fff; border-width: 0 1px 0 0; }
 .bar span { display: none; }
 .berlabel .bar span { display: block; position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); writing-mode: vertical-rl; white-space: nowrap; font: 11px monospace; color: #fff; text-shadow: 0 0 3px #000; }
-.bar.kiri { background: #06b6d4; }
-.bar.kanan { background: #8b5cf6; }
-.bar.selesai { background: #10b981; }
+.bar.kiri { background: #ff7f0e; }
+.bar.kanan { background: #d62728; }
+.bar.selesai { background: #2ca02c; }
 .status { margin-top: 10px; padding: 14px 18px; border: 2px solid rgba(255, 255, 255, .25); border-radius: 16px; background: rgba(255, 255, 255, .08); }
 .status p { margin: 0 0 4px; }
 .status-iter { border-color: #22d3ee; }
