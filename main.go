@@ -9,6 +9,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"runtime"
 	"slices"
 	"strconv"
 	"sync"
@@ -39,6 +40,7 @@ func ukur(sort func([]Berita, Pembanding, Catat), data []Berita, c Pembanding) (
 		for i := range salinan {
 			salinan[i] = slices.Clone(data)
 		}
+		runtime.GC() // agar pembersihan memori tidak terjadi di tengah pengukuran
 		mulai := time.Now()
 		for _, s := range salinan {
 			sort(s, c, nil)
@@ -61,7 +63,7 @@ type hasil struct {
 // Satu pengukuran pada satu waktu, agar permintaan tidak saling mengganggu.
 var kunciUkur sync.Mutex
 
-// GET /api/run?n=1000&algo=both&key=tanggal&kondisi=acak&cari=corona
+// GET /api/run?n=1000&algo=both&key=tanggal&kondisi=acak&cari=corona&sumber=kaggle
 func run(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	n, err := strconv.Atoi(q.Get("n"))
@@ -70,15 +72,15 @@ func run(w http.ResponseWriter, r *http.Request) {
 	if q.Get("algo") == "both" {
 		nama = []string{"iteratif", "rekursif"}
 	}
-	if err != nil || n < 1 || n > len(semua) || c == nil || algoritma[nama[0]] == nil {
-		http.Error(w, fmt.Sprintf("parameter tidak valid (n: 1-%d)", len(semua)), http.StatusBadRequest)
+	if err != nil || n < 1 || n > len(semua[q.Get("sumber")]) || c == nil || algoritma[nama[0]] == nil {
+		http.Error(w, fmt.Sprintf("parameter tidak valid (n: 1-%d)", len(semua[q.Get("sumber")])), http.StatusBadRequest)
 		return
 	}
 
 	kunciUkur.Lock()
 	defer kunciUkur.Unlock()
 
-	data := buatData(n, 42)
+	data := buatData(q.Get("sumber"), n, 42)
 	beriSkor(data, q.Get("cari"))
 	susun(data, q.Get("kondisi"), c)
 	acuan := slices.Clone(data)
@@ -111,11 +113,11 @@ func dataBerita(w http.ResponseWriter, r *http.Request) {
 	n, err := strconv.Atoi(q.Get("n"))
 	seed, err2 := strconv.ParseUint(q.Get("seed"), 10, 64)
 	c := pembanding[q.Get("key")]
-	if err != nil || err2 != nil || c == nil || n < 2 || n > 200 {
+	if err != nil || err2 != nil || c == nil || n < 2 || n > 200 || len(semua[q.Get("sumber")]) < n {
 		http.Error(w, "parameter tidak valid (n: 2-200)", http.StatusBadRequest)
 		return
 	}
-	data := buatData(n, seed)
+	data := buatData(q.Get("sumber"), n, seed)
 	beriSkor(data, q.Get("cari"))
 	susun(data, q.Get("kondisi"), c)
 	kirim(w, data)
@@ -127,11 +129,14 @@ func kirim(w http.ResponseWriter, isi any) {
 }
 
 func main() {
-	var err error
-	if semua, err = muatCSV(lokasiDataset); err != nil {
-		log.Fatalf("Dataset tidak bisa dibaca: %v\nUnduh dari https://www.kaggle.com/datasets/ibamibrahim/indonesian-news-title lalu taruh di %s", err, lokasiDataset)
+	for nama, s := range sumberData {
+		isi, err := muatCSV(s.lokasi, s)
+		if err != nil {
+			log.Fatalf("Dataset tidak bisa dibaca: %v\nUnduh dari %s lalu taruh di %s", err, s.unduh, s.lokasi)
+		}
+		semua[nama] = isi
+		log.Printf("%s: %d judul dimuat", nama, len(isi))
 	}
-	log.Printf("%d berita dimuat", len(semua))
 	halaman, err := fs.Sub(static, "static")
 	if err != nil {
 		log.Fatal(err)

@@ -40,7 +40,7 @@ function dataDariInput() {
 async function muatData() {
   if ($("jInput").checked) return dataDariInput();
   return minta("/api/data?" + new URLSearchParams(
-    { n: $("n").value, seed, key: $("key").value, kondisi: $("kondisi").value, cari: $("cari").value }));
+    { n: $("n").value, seed, sumber: $("sumber").value, key: $("key").value, kondisi: $("kondisi").value, cari: $("cari").value }));
 }
 
 async function segarkan() {
@@ -124,9 +124,11 @@ function buatBatang() {
     const skala = maks => [4, 3, 2, 1, 0].map(k => `<span>${Math.round(maks * k / 4)}</span>`);
     $("y-" + a).innerHTML = skala(unik.length).join("");
     $("x-" + a).innerHTML = skala(n).reverse().join("");
+    // Batang tipis ditumpuk 1px agar pembulatan piksel tidak menyisakan celah.
+    const lebar = n <= 100 ? `${100 / n}%` : `calc(${100 / n}% + 1px)`;
     wadah.innerHTML = sim.data.map((b, id) => {
       const tinggi = 100 * (unik.indexOf(kunci(b)) + 1) / unik.length;
-      return `<div class="bar" style="left:${100 * id / n}%;width:${100 / n}%;height:${tinggi}%" ` +
+      return `<div class="bar" style="left:${100 * id / n}%;width:${lebar};height:${tinggi}%" ` +
         `title="${info(b)}"><span>${aman(nilai(b))}</span></div>`;
     }).join("");
   }
@@ -240,7 +242,7 @@ async function ukurRentang() {
   try {
     for (const n of sizes) {
       $("status").textContent = `Mengukur n = ${n} ...`;
-      const q = new URLSearchParams({ n, algo: $("algo").value, key: $("key").value, kondisi: $("kondisi").value, cari: $("cari").value });
+      const q = new URLSearchParams({ n, sumber: $("sumber").value, algo: $("algo").value, key: $("key").value, kondisi: $("kondisi").value, cari: $("cari").value });
       rows.push({ n, ...await minta("/api/run?" + q) });
     }
     tabel(rows);
@@ -316,6 +318,10 @@ $("n").oninput = () => $("nVal").textContent = $("n").value;
 $("baru").onclick = () => { seed++; segarkan(); };
 for (const id of ["n", "kondisi", "teks", "cari"]) $(id).onchange = segarkan;
 $("key").onchange = terapkanForm;
+$("sumber").onchange = () => {
+  $("cari").value = $("sumber").value === "kaggle" ? "corona" : "history"; // kata yang ada di datasetnya
+  segarkan();
+};
 function terapkanForm() {
   $("boxAcak").classList.toggle("d-none", $("jInput").checked);
   $("boxInput").classList.toggle("d-none", !$("jInput").checked);

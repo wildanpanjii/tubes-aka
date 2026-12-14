@@ -22,9 +22,14 @@ Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top
 | `sort_test.go` | tes kebenaran |
 
 ## Dataset
-[Indonesian News Title Dataset](https://www.kaggle.com/datasets/ibamibrahim/indonesian-news-title) (Kaggle), 91.017 judul berita. Tidak disertakan di repo ini. Unduh, ekstrak, lalu taruh di:
+Dua dataset, keduanya tidak disertakan di repo ini. Unduh lalu taruh di folder `data`:
 
-    data/indonesian-news-title.csv
+| Sumber | File | Isi |
+|---|---|---|
+| [Indonesian News Title Dataset](https://www.kaggle.com/datasets/ibamibrahim/indonesian-news-title) (Kaggle, perlu login, ekstrak zip-nya) | `data/indonesian-news-title.csv` | 91.017 judul berita |
+| [Katalog Project Gutenberg](https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv) | `data/pg_catalog.csv` | 78.518 judul buku |
+
+Katalog Gutenberg diperbarui berkala, jadi jumlahnya bisa berubah.
 
 ## Cara Menjalankan
 
@@ -35,7 +40,7 @@ Pasang Go (1.25 atau lebih baru), lalu di folder proyek:
 Buka http://localhost:8765 (port bisa diganti lewat variabel `PORT`). Bootstrap diambil dari internet. Tes: `go test ./...`
 
 ## Cara Pakai
-1. Atur urutan (tanggal publikasi, atau relevansi: banyaknya kata kunci muncul di judul), dataset, ukuran (2 sampai 200), kondisi data, dan kecepatan animasi.
+1. Pilih dataset, lalu atur urutan (tanggal publikasi, atau relevansi: banyaknya kata kunci muncul di judul), dataset, ukuran (2 sampai 200), kondisi data, dan kecepatan animasi.
 2. Klik **Mulai Simulasi**. Putar, jeda, atau geser langkahnya.
 3. Lihat tab **Ringkasan Statistik** dan **Grafik Perbandingan**.
 4. Tab **Running Time per Ukuran**: pilih algoritma dan daftar ukuran, lalu **Ukur running time**.
@@ -72,4 +77,4 @@ T(n) = 2T(n/2) + cn = Θ(n log n). Memori: buffer O(n) dan call stack O(log n).
 - Data kecil disalin banyak kali lalu disort sekaligus, hasilnya dirata-rata. Diambil median 5 putaran setelah 1 pemanasan. Waktu menyalin tidak ikut diukur.
 - Animasi dan hitungan perbandingan dijalankan terpisah, jadi tidak ikut memengaruhi waktu.
 - Hasil urut dicocokkan dengan `slices.SortStableFunc`.
-- Data uji adalah sampel acak tanpa pengulangan dari dataset, dengan seed tetap. Ukuran maksimum 91.017.
+- Data uji adalah sampel acak tanpa pengulangan dari dataset yang dipilih, dengan seed tetap. Ukuran maksimum sebanyak isi dataset.

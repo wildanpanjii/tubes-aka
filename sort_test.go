@@ -12,7 +12,7 @@ import (
 func TestMain(m *testing.M) {
 	for i := range 2000 {
 		judul := []string{"Corona di Jakarta", "Harga naik", "Corona corona lagi"}[i%3]
-		semua = append(semua, Berita{Judul: judul, Tanggal: int64((i * 7919) % 311)})
+		semua["kaggle"] = append(semua["kaggle"], Berita{Judul: judul, Tanggal: int64((i * 7919) % 311)})
 	}
 	os.Exit(m.Run())
 }
@@ -20,7 +20,7 @@ func TestMain(m *testing.M) {
 func TestMuatCSV(t *testing.T) {
 	f := filepath.Join(t.TempDir(), "a.csv")
 	os.WriteFile(f, []byte("date,url,title,category\n02/26/2020,u,\"Corona, lagi\",news\n"), 0o600)
-	d, err := muatCSV(f)
+	d, err := muatCSV(f, sumberData["kaggle"])
 	if err != nil || len(d) != 1 || d[0].Judul != "Corona, lagi" || d[0].Tanggal != 1582675200 {
 		t.Fatal(d, err)
 	}
@@ -33,7 +33,7 @@ func TestMuatCSV(t *testing.T) {
 func TestKeduaVersiSamaDenganSortStabil(t *testing.T) {
 	for _, n := range []int{0, 1, 2, 3, 5, 8, 17, 100, 1023, 1024, 1025} {
 		for namaKunci, c := range pembanding {
-			data := buatData(n, 42)
+			data := buatData("kaggle", n, 42)
 			beriSkor(data, "corona")
 			acuan := slices.Clone(data)
 			slices.SortStableFunc(acuan, c)
@@ -51,7 +51,7 @@ func TestKeduaVersiSamaDenganSortStabil(t *testing.T) {
 // Animasi memutar ulang langkah yang dicatat; hasilnya harus terurut juga.
 func TestLangkahAnimasi(t *testing.T) {
 	for _, n := range []int{2, 3, 14, 33, 64} {
-		data := buatData(n, 7)
+		data := buatData("kaggle", n, 7)
 		c := pembanding["tanggal"]
 		acuan := slices.Clone(data)
 		slices.SortStableFunc(acuan, c)
@@ -77,5 +77,14 @@ func TestLangkahAnimasi(t *testing.T) {
 				t.Errorf("%s n=%d: benar=%v langkah=%d kedalaman=%d", nama, n, j.Benar, len(j.Langkah), j.Kedalaman)
 			}
 		}
+	}
+}
+
+func TestMuatGutenberg(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "p.csv")
+	os.WriteFile(f, []byte("Text#,Type,Issued,Title,Language\n1,Text,1971-12-01,\"Judul\r\nDua Baris\",en\n2,Sound,1972-01-01,Lagu,en\n"), 0o600)
+	d, err := muatCSV(f, sumberData["gutenberg"])
+	if err != nil || len(d) != 1 || d[0].Judul != "Judul Dua Baris" || d[0].Kategori != "en" {
+		t.Fatal(d, err)
 	}
 }
