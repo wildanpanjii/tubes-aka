@@ -1,20 +1,26 @@
 const $ = id => document.getElementById(id);
+const $$ = s => [...document.querySelectorAll(s)];
 const pilih = nama => document.querySelector(`input[name="${nama}"]:checked`).value;
 const ALGO = ["iteratif", "rekursif"];
 const NAMA = { iteratif: "Iteratif", rekursif: "Rekursif" };
-const WARNA = { iteratif: "#1d4ed8", rekursif: "#7e22ce" };
-const kurangiGerak = matchMedia("(prefers-reduced-motion: reduce)");
+const HALAMAN = ["data", "proses", "waktu", "hasil"];
+const JEDA = [1200, 700, 350, 150, 50];
+const tanpaGerak = matchMedia("(prefers-reduced-motion: reduce)");
+const warna = nama => getComputedStyle(document.documentElement).getPropertyValue("--" + nama).trim();
 
-let sim = null;        // jawaban /api/simulasi beserta keadaan tiap langkah
+let sim = null;          // jawaban /api/simulasi beserta keadaan tiap langkah
+let halaman = "";
 let langkah = 0;
 let timer = null;
-let permintaan = 0;    // nomor permintaan terakhir, jawaban lama diabaikan
-let semuaUrutan = false;
-let hasilUkur = null;
+let permintaan = 0;      // nomor permintaan terakhir, jawaban lama diabaikan
+let tampil = 30;         // banyaknya baris hasil yang ditampilkan
+let ukuranUji = [];      // ukuran yang direncanakan pada adu waktu
+let rows = [];           // hasil adu waktu
 
 const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const tgl = b => b.tanggal ? new Date(b.tanggal * 1000).toISOString().slice(0, 10) : "";
 const label = b => sim.key === "tanggal" ? tgl(b) : `skor ${b.skor}`;
+const kunci = b => sim.key === "tanggal" ? b.tanggal : b.skor;
 
 async function minta(url, opsi) {
   const res = await fetch(url, opsi);
@@ -27,7 +33,45 @@ function tampilPesan(teks) {
   $("pesan").classList.toggle("d-none", !teks);
 }
 
-// ---------- Data dan simulasi ----------
+// Keterangan melayang yang mengikuti penunjuk.
+function tip(teks, x, y) {
+  const t = $("tip");
+  t.hidden = !teks;
+  if (!teks) return;
+  t.textContent = teks;
+  t.style.left = Math.min(x + 14, innerWidth - t.offsetWidth - 8) + "px";
+  t.style.top = Math.max(8, y - t.offsetHeight - 14) + "px";
+}
+
+// ---------- Navigasi ----------
+function geserPenanda() {
+  const a = document.querySelector(".langkah-nav a[aria-current]");
+  if (!a) return;
+  $("penanda").style.width = a.offsetWidth + "px";
+  $("penanda").style.transform = `translateX(${a.offsetLeft}px)`;
+}
+
+function buka() {
+  const nama = HALAMAN.includes(location.hash.slice(1)) ? location.hash.slice(1) : "data";
+  if (nama === halaman) return;
+  const mundur = HALAMAN.indexOf(nama) < HALAMAN.indexOf(halaman);
+  berhenti();
+  tip("");
+  halaman = nama;
+  for (const h of HALAMAN) $(h).hidden = h !== nama;
+  const el = $(nama);
+  el.classList.remove("masuk", "mundur");
+  void el.offsetWidth;                       // memulai ulang animasi CSS
+  el.classList.add("masuk");
+  el.classList.toggle("mundur", mundur);
+  for (const a of $$(".langkah-nav a")) a.toggleAttribute("aria-current", a.dataset.hal === nama);
+  geserPenanda();
+  scrollTo(0, 0);
+  if (nama === "waktu") gambarGrafik();
+  if (nama === "hasil") { tampil = 30; gambarHasil(false); }
+}
+
+// ---------- Data ----------
 function dataDariInput() {
   const isi = $("teks").value.split(",").map(s => s.trim()).filter(Boolean);
   if (isi.length < 2 || isi.length > 200) throw new Error("Ketik 2 sampai 200 nilai, pisahkan dengan koma.");
@@ -43,27 +87,28 @@ function dataDariInput() {
 async function muat() {
   berhenti();
   const nomor = ++permintaan;
-  const key = pilih("key"), cari = $("cari").value;
+  const key = pilih("key"), cari = $("cari").value, sumber = pilih("sumber");
   try {
-    const data = pilih("asal") === "ketik" ? dataDariInput() : await minta("/api/data?" + new URLSearchParams(
-      { n: $("n").value, seed: 1, sumber: $("sumber").value, key, kondisi: pilih("kondisi"), cari }));
+    const data = sumber === "ketik" ? dataDariInput() : await minta("/api/data?" + new URLSearchParams(
+      { n: $("n").value, seed: 1, sumber, key, kondisi: pilih("kondisi"), cari }));
     const jawab = await minta("/api/simulasi", { method: "POST", body: JSON.stringify({ key, cari, data }) });
     if (nomor !== permintaan) return;
     sim = { ...jawab, data: jawab.data || data, key, keadaan: {} };
     for (const a of ALGO) sim.keadaan[a] = susunKeadaan(sim[a], sim.data.length);
+    const unik = [...new Set(sim.data.map(kunci))].sort((x, y) => x - y);
+    sim.tinggi = sim.data.map(b => 100 * (unik.indexOf(kunci(b)) + 1) / unik.length);
+    sim.total = Math.max(...ALGO.map(a => sim[a].langkah.length));
     tampilPesan("");
-    $("panggung").classList.remove("d-none");
-    $("geser").max = Math.max(...ALGO.map(a => sim[a].langkah.length));
+    $("geser").max = sim.total;
     langkah = 0;
-    semuaUrutan = false;
     buatBatang();
+    buatPeta();
     gambar();
+    pratinjau();
     ringkasan();
-    urutanAkhir();
+    if (halaman === "hasil") gambarHasil(false);
   } catch (e) {
     if (nomor !== permintaan) return;
-    sim = null;
-    $("panggung").classList.add("d-none");
     tampilPesan(e.message);
   }
 }
@@ -85,34 +130,52 @@ function susunKeadaan(jejak, n) {
   return hasil;
 }
 
-// Satu batang per berita. Tingginya mengikuti peringkat nilainya.
+// Grafik kecil dan cuplikan judul di halaman data.
+function pratinjau() {
+  const wadah = $("miniBar"), n = sim.data.length;
+  if (wadah.children.length !== n) wadah.innerHTML = "<i></i>".repeat(n);
+  sim.tinggi.forEach((t, i) => wadah.children[i].style.height = t + "%");
+  $("ringkasData").textContent = `${n} judul`;
+  $("cuplikan").innerHTML = sim.data.slice(0, 5).map((b, i) =>
+    `<li style="animation-delay:${i * 50}ms"><b>${label(b)}</b><span title="${aman(b.judul)}">${aman(b.judul)}</span></li>`).join("");
+  $("chipData").textContent = `${{ kaggle: "Berita Indonesia", gutenberg: "Judul buku", ketik: "Data ketikan (adu waktu memakai dataset berita)" }[pilih("sumber")]}, ` +
+    `${pilih("kondisi")}, urut ${sim.key === "tanggal" ? "tanggal" : `kata "${$("cari").value}"`}. Ubah`;
+}
+
+// ---------- Proses ----------
 function buatBatang() {
-  const kunci = b => sim.key === "tanggal" ? b.tanggal : b.skor;
-  const unik = [...new Set(sim.data.map(kunci))].sort((x, y) => x - y);
   const n = sim.data.length;
-  const skala = maks => {                        // nilai sedikit: tanda sumbu tidak boleh berulang
-    const bagi = Math.min(4, maks);
-    return Array.from({ length: bagi + 1 }, (_, i) => `<span>${Math.round(maks * (bagi - i) / bagi)}</span>`);
-  };
   // Batang tipis ditumpuk 1px agar pembulatan piksel tidak menyisakan celah.
   const lebar = n <= 100 ? `${100 / n}%` : `calc(${100 / n}% + 1px)`;
   for (const a of ALGO) {
-    $("y-" + a).innerHTML = skala(unik.length).join("");
-    $("x-" + a).innerHTML = skala(n).reverse().join("");
     $("batang-" + a).classList.toggle("bercelah", n <= 100);
-    $("batang-" + a).innerHTML = sim.data.map((b, id) => {
-      const tinggi = 100 * (unik.indexOf(kunci(b)) + 1) / unik.length;
-      return `<div class="bar" style="left:${100 * id / n}%;width:${lebar};height:${tinggi}%" title="${aman(`${label(b)} | ${b.judul}`)}"></div>`;
+    $("batang-" + a).innerHTML = sim.data.map((b, id) =>
+      `<div class="bar" data-id="${id}" style="left:${100 * id / n}%;width:${lebar};height:${sim.tinggi[id]}%"></div>`).join("");
+  }
+}
+
+// Satu kotak per penggabungan: baris = putaran (iteratif) atau kedalaman (rekursif).
+function buatPeta() {
+  const n = sim.data.length;
+  for (const a of ALGO) {
+    const semua = sim[a].langkah;
+    const maks = Math.max(...semua.map(l => l.tingkat));
+    $("peta-" + a).style.height = maks * 12 + "px";
+    $("peta-" + a).innerHTML = semua.map((l, i) => {
+      const baris = a === "iteratif" ? maks - l.tingkat : l.tingkat - 1;
+      return `<button type="button" tabindex="-1" data-i="${i + 1}" aria-label="Langkah ${i + 1}: gabung indeks ${l.lo} sampai ${l.hi - 1}" ` +
+        `style="left:${100 * l.lo / n}%;width:${100 * (l.hi - l.lo) / n}%;top:${baris * 12}px"></button>`;
     }).join("");
   }
 }
 
 function gambar() {
   if (!sim) return;
-  const total = +$("geser").max, n = sim.data.length;
+  const n = sim.data.length;
   $("geser").value = langkah;
-  $("posisi").textContent = `Langkah ${langkah} dari ${total}`;
-  document.documentElement.style.setProperty("--durasi", (kurangiGerak.matches ? 0 : Math.min(pilih("speed") * 0.8, 600)) + "ms");
+  $("posisi").textContent = `${langkah} / ${sim.total}`;
+  const jeda = JEDA[$("speed").value - 1];
+  document.documentElement.style.setProperty("--durasi", Math.min(jeda * 0.8, 600) + "ms");
 
   for (const a of ALGO) {
     const semua = sim.keadaan[a];
@@ -123,9 +186,9 @@ function gambar() {
     const batang = $("batang-" + a).children;
     urutan.forEach((id, pos) => {
       batang[id].style.left = (100 * pos / n) + "%";
+      batang[id].style.animationDelay = (600 * pos / n) + "ms";   // gelombang saat selesai
       batang[id].className = "bar " + (habis ? "selesai" : (sisi[pos] || ""));
     });
-    // Sorotan latar menunjukkan rentang yang sedang digabung.
     const r = $("rentang-" + a);
     r.hidden = !l || habis;
     if (l) {
@@ -133,20 +196,18 @@ function gambar() {
       r.style.width = (100 * (l.hi - l.lo) / n) + "%";
       r.style.setProperty("--tengah", (100 * (l.mid - l.lo) / (l.hi - l.lo)) + "%");
     }
-    const tahap = !l ? "data awal" : habis ? "selesai" :
-      a === "iteratif" ? `ukuran blok ${2 ** (l.tingkat - 1)}` : `kedalaman ${l.tingkat} dari ${sim.rekursif.kedalaman}`;
-    $("info-" + a).innerHTML = `${tahap}, <b>${l ? l.perbandingan : 0}</b> perbandingan`;
-    $("batang-" + a).setAttribute("aria-label", `Diagram batang ${NAMA[a]}, langkah ${i} dari ${semua.length - 1}, ${tahap}`);
+    Array.from($("peta-" + a).children).forEach((sel, j) => {
+      sel.classList.toggle("sudah", j < i - 1);
+      sel.classList.toggle("kini", j === i - 1);
+    });
+    $("banding-" + a).textContent = l ? l.perbandingan : 0;
+    $("tahap-" + a).textContent = !l ? "-" : a === "iteratif" ? 2 ** (l.tingkat - 1) : `${l.tingkat} / ${sim.rekursif.kedalaman}`;
+    $("batang-" + a).setAttribute("aria-label", `Diagram batang ${NAMA[a]}, langkah ${i} dari ${semua.length - 1}`);
   }
   rincian();
 }
 
-const baris = (id, kelas = "") => {
-  const b = sim.data[id];
-  return `<li class="${kelas}"><b>${label(b)}</b><span title="${aman(b.judul)}">${aman(b.judul)}</span></li>`;
-};
-
-// Judul berita pada penggabungan yang sedang ditampilkan.
+// Judul pada penggabungan yang sedang ditampilkan.
 function rincian() {
   const a = pilih("algo") === "both" ? pilih("rinci") : pilih("algo");
   const semua = sim.keadaan[a];
@@ -154,83 +215,78 @@ function rincian() {
   $("rinci").classList.toggle("d-none", !l);
   $("rinciKosong").classList.toggle("d-none", !!l);
   if (!l) return;
-  const daftar = (ids, kelas) => ids.slice(0, 5).map((id, i) => baris(id, kelas(i))).join("") +
-    (ids.length > 5 ? `<li class="sisa">dan ${ids.length - 5} lainnya</li>` : "");
+  const daftar = (ids, kelas) => ids.slice(0, 4).map((id, i) => {
+    const b = sim.data[id];
+    return `<li class="${kelas(i)}" style="animation-delay:${i * 40}ms"><b>${label(b)}</b><span title="${aman(b.judul)}">${aman(b.judul)}</span></li>`;
+  }).join("") + (ids.length > 4 ? `<li>dan ${ids.length - 4} lainnya</li>` : "");
   $("daftarKiri").innerHTML = daftar(kiri, () => "kiri");
   $("daftarKanan").innerHTML = daftar(kanan, () => "kanan");
   $("daftarGabung").innerHTML = daftar(l.urutan, i => sisi[l.lo + i]);
 }
 
-function ringkasan() {
-  const { buffer } = sim;
-  const kolom = ALGO.filter(a => ["both", a].includes(pilih("algo")));
-  const sel = (f, desimal) => {
-    const maks = Math.max(sim.iteratif[f], sim.rekursif[f]) || 1;
-    return kolom.map(a => `<td>${desimal ? sim[a][f].toFixed(5) : sim[a][f]}` +
-      `<div class="ukuran-bar ${a === "iteratif" ? "iter" : "rek"}" style="width:${100 * sim[a][f] / maks}%"></div></td>`).join("");
-  };
-  const tr = (judul, isi) => `<tr><th scope="row">${judul}</th>${isi}</tr>`;
-  $("ringkas").innerHTML =
-    `<thead><tr><th scope="col"><span class="visually-hidden">Ukuran</span></th>${kolom.map(a => `<th scope="col">${NAMA[a]}</th>`).join("")}</tr></thead><tbody>` +
-    tr("Waktu (ms)", sel("ms", true)) +
-    tr("Perbandingan", sel("perbandingan")) +
-    tr("Kedalaman call stack", kolom.map(a => `<td>${sim[a].kedalaman}</td>`).join("")) +
-    tr("Buffer gabung (byte)", kolom.map(() => `<td>${buffer}</td>`).join("")) +
-    tr("Hasil urut", kolom.map(a => `<td class="${sim[a].benar ? "text-success" : "text-danger"}">${sim[a].benar ? "Benar" : "Salah"}</td>`).join("")) +
-    "</tbody>";
-}
-
-function urutanAkhir() {
-  const ids = sim.keadaan.iteratif.at(-1).urutan;
-  $("urutan").innerHTML = ids.slice(0, semuaUrutan ? ids.length : 8).map(id => baris(id)).join("");
-  $("semua").hidden = ids.length <= 8;
-  $("semua").textContent = semuaUrutan ? "Tampilkan 8 teratas" : `Tampilkan semua ${ids.length}`;
-}
-
-// ---------- Pemutar ----------
 function berhenti() {
   clearTimeout(timer);
   timer = null;
-  $("putar").textContent = "Putar";
+  $("putar").classList.remove("jalan");
+  $("putar").setAttribute("aria-label", "Putar");
 }
 
 function putar() {
   if (!sim) return;
   if (timer) { berhenti(); return; }
-  const total = +$("geser").max;
-  if (langkah >= total) langkah = 0;
-  $("putar").textContent = "Jeda";
+  if (langkah >= sim.total) langkah = 0;
+  $("putar").classList.add("jalan");
+  $("putar").setAttribute("aria-label", "Jeda");
   const maju = () => {
     gambar();
-    if (langkah >= total) { berhenti(); return; }
-    timer = setTimeout(() => { langkah++; maju(); }, +pilih("speed"));
+    if (langkah >= sim.total) { berhenti(); return; }
+    timer = setTimeout(() => { langkah++; maju(); }, JEDA[$("speed").value - 1]);
   };
   maju();
 }
 
 function lompat(ke) {
+  if (!sim) return;
   berhenti();
-  langkah = Math.max(0, Math.min(+$("geser").max, ke));
+  langkah = Math.max(0, Math.min(sim.total, ke));
   gambar();
 }
 
-// ---------- Running time per ukuran ----------
+// ---------- Adu waktu ----------
 async function ukurRentang() {
   const sizes = $("sizes").value.split(",").map(s => parseInt(s, 10)).filter(n => n >= 1);
   if (!sizes.length) { $("status").textContent = "Isi minimal satu ukuran, misalnya 1000."; return; }
+  const umum = {
+    sumber: pilih("sumber") === "ketik" ? "kaggle" : pilih("sumber"),
+    algo: "both", key: pilih("key"), kondisi: pilih("kondisi"), cari: $("cari").value,
+  };
   $("ukur").disabled = true;
-  const rows = [];
-  const umum = { sumber: $("sumber").value, algo: pilih("algo"), key: pilih("key"), kondisi: pilih("kondisi"), cari: $("cari").value };
+  $("putusan").textContent = "";
+  ukuranUji = sizes;
+  rows = [];
+  $("body").innerHTML = "";
+  $("head").innerHTML = "<tr><th>Jumlah data</th><th>Iteratif (ms)</th><th>Banding iteratif</th><th>Rekursif (ms)</th><th>Banding rekursif</th><th>Hasil urut</th></tr>";
   try {
     for (const n of sizes) {
-      $("status").textContent = `Mengukur ${n} data (${rows.length + 1} dari ${sizes.length}) ...`;
-      rows.push({ n, ...await minta("/api/run?" + new URLSearchParams({ n, ...umum })) });
+      $("status").textContent = `Mengukur ${n} data (${rows.length + 1} dari ${sizes.length})`;
+      const jawab = await minta("/api/run?" + new URLSearchParams({ n, ...umum }));
+      rows.push({ n, ...jawab });
+      $("kemajuan").style.width = (100 * rows.length / sizes.length) + "%";
+      const maks = Math.max(...jawab.hasil.map(h => h.ms)) || 1;
+      for (const h of jawab.hasil) {
+        $("lari-" + h.algoritma).style.width = (100 * h.ms / maks) + "%";
+        $("ms-" + h.algoritma).textContent = h.ms.toFixed(5) + " ms";
+      }
+      $("body").insertAdjacentHTML("beforeend", `<tr><th scope="row">${n}</th>` +
+        jawab.hasil.map(h => `<td>${h.ms.toFixed(5)}</td><td>${h.perbandingan}</td>`).join("") +
+        `<td>${jawab.hasil.every(h => h.benar) ? "Benar" : "Salah"}</td></tr>`);
+      $("hasilUkur").classList.remove("d-none");
+      gambarGrafik();
     }
-    hasilUkur = rows;
-    $("hasilUkur").classList.remove("d-none");
-    tabel(rows);
-    garis(rows);
-    $("status").textContent = `Selesai. Data ${umum.kondisi}, diurutkan menurut ${umum.key === "tanggal" ? "tanggal terbit" : `kata kunci "${umum.cari}"`}.`;
+    const akhir = rows.at(-1), [a, b] = [...akhir.hasil].sort((x, y) => x.ms - y.ms);
+    $("putusan").textContent = a.ms === b.ms ? `Seri pada ${akhir.n} data.` :
+      `${NAMA[a.algoritma]} lebih cepat ${(100 * (b.ms - a.ms) / b.ms).toFixed(1)}% pada ${akhir.n} data.`;
+    $("status").textContent = "Selesai. Selisih beberapa persen wajar berubah tiap percobaan.";
   } catch (e) {
     $("status").textContent = "Gagal mengukur: " + e.message;
   } finally {
@@ -238,29 +294,21 @@ async function ukurRentang() {
   }
 }
 
-function tabel(rows) {
-  const algos = rows[0].hasil.map(h => h.algoritma);
-  $("head").innerHTML = "<tr><th>Jumlah data</th>" +
-    algos.map(a => `<th>${NAMA[a]} (ms)</th><th>Perbandingan ${NAMA[a].toLowerCase()}</th>`).join("") + "<th>Hasil urut</th></tr>";
-  $("body").innerHTML = rows.map(r => {
-    const benar = r.hasil.every(h => h.benar);
-    return `<tr><th scope="row">${r.n}</th>` + r.hasil.map(h => `<td>${h.ms.toFixed(5)}</td><td>${h.perbandingan}</td>`).join("") +
-      `<td class="${benar ? "text-success" : "text-danger"}">${benar ? "Benar" : "Salah"}</td></tr>`;
-  }).join("");
-}
+const tataGrafik = c => {
+  const W = c.clientWidth, H = c.clientHeight, p = { kiri: 58, kanan: 18, atas: 34, bawah: 40 };
+  const maxX = Math.max(...ukuranUji);
+  const maxY = Math.max(...rows.flatMap(r => r.hasil.map(h => h.ms))) || 1;
+  return { W, H, p, maxY, X: n => p.kiri + (n / maxX) * (W - p.kiri - p.kanan), Y: v => H - p.bawah - (v / maxY) * (H - p.atas - p.bawah) };
+};
 
-function garis(rows) {
-  const c = $("garis"), g = c.getContext("2d");
-  const W = c.clientWidth, H = c.clientHeight, rasio = devicePixelRatio || 1;
-  if (!W) return;                                   // tab sedang tersembunyi
+function gambarGrafik(sorot = -1) {
+  const c = $("garis");
+  if (!rows.length || !c.clientWidth) return;
+  const { W, H, p, maxY, X, Y } = tataGrafik(c), rasio = devicePixelRatio || 1, g = c.getContext("2d");
   c.width = W * rasio; c.height = H * rasio;
   g.scale(rasio, rasio);
-  const p = { kiri: 56, kanan: 16, atas: 36, bawah: 40 };
-  const maxX = Math.max(...rows.map(r => r.n));
-  const maxY = Math.max(...rows.flatMap(r => r.hasil.map(h => h.ms))) || 1;
-  const X = n => p.kiri + (n / maxX) * (W - p.kiri - p.kanan);
-  const Y = v => H - p.bawah - (v / maxY) * (H - p.atas - p.bawah);
-  g.font = "12px system-ui"; g.fillStyle = "#475569"; g.strokeStyle = "#e2e8f0";
+  g.font = "12px 'Plus Jakarta Sans', system-ui";
+  g.fillStyle = warna("redup"); g.strokeStyle = warna("garis");
   g.textAlign = "right";
   for (let k = 0; k <= 4; k++) {
     const y = Y(maxY * k / 4);
@@ -268,80 +316,161 @@ function garis(rows) {
     g.fillText((maxY * k / 4).toPrecision(3), p.kiri - 8, y + 4);
   }
   g.textAlign = "center";
-  let terakhir = -Infinity;                         // lewati label yang bertumpuk
-  for (const r of rows) {
-    if (X(r.n) - terakhir < 44) continue;
-    terakhir = X(r.n);
-    g.fillText(r.n, Math.min(terakhir, W - 20), H - p.bawah + 18);
+  let terakhir = -Infinity;                  // lewati label yang bertumpuk
+  for (const n of ukuranUji) {
+    if (X(n) - terakhir < 46) continue;
+    terakhir = X(n);
+    g.fillText(n, Math.min(terakhir, W - 20), H - p.bawah + 18);
   }
   g.fillText("Jumlah data (n)", W / 2, H - 6);
   g.textAlign = "left";
   g.fillText("Waktu (ms)", 4, 14);
+  if (sorot >= 0) {
+    g.strokeStyle = warna("redup");
+    g.beginPath(); g.moveTo(X(rows[sorot].n), p.atas); g.lineTo(X(rows[sorot].n), H - p.bawah); g.stroke();
+  }
   rows[0].hasil.forEach(({ algoritma }, i) => {
-    g.strokeStyle = g.fillStyle = WARNA[algoritma];
-    g.lineWidth = 2;
-    g.setLineDash(i ? [7, 4] : []);                 // garis kedua putus-putus agar tidak tertutup
+    const w = warna(algoritma === "iteratif" ? "iter" : "rek");
+    g.strokeStyle = g.fillStyle = w;
+    g.lineWidth = 2.5;
+    g.setLineDash(i ? [7, 4] : []);          // garis kedua putus-putus agar tidak tertutup
     g.beginPath();
     rows.forEach((r, j) => g[j ? "lineTo" : "moveTo"](X(r.n), Y(r.hasil[i].ms)));
     g.stroke();
     g.setLineDash([]);
-    rows.forEach(r => g.fillRect(X(r.n) - 3, Y(r.hasil[i].ms) - 3, 6, 6));
-    g.fillRect(p.kiri + 40 + i * 100, 6, 10, 10);   // legenda
-    g.fillStyle = "#1e293b";
-    g.fillText(NAMA[algoritma], p.kiri + 56 + i * 100, 15);
+    rows.forEach((r, j) => { g.beginPath(); g.arc(X(r.n), Y(r.hasil[i].ms), j === sorot ? 6 : 3.5, 0, 7); g.fill(); });
+    g.fillRect(p.kiri + 40 + i * 100, 5, 10, 10);
+    g.fillStyle = warna("teks");
+    g.fillText(NAMA[algoritma], p.kiri + 56 + i * 100, 14);
   });
-  c.setAttribute("aria-label", "Grafik running time. Pada data terbesar: " +
-    rows.at(-1).hasil.map(h => `${NAMA[h.algoritma]} ${h.ms.toFixed(3)} ms`).join(", "));
+  c.setAttribute("aria-label", "Grafik running time. Angka lengkap ada di tabel di bawah.");
 }
 
-// ---------- Pengaturan ----------
-function aturTampilan() {
-  const ukur = $("ukurWaktu").classList.contains("active");
-  const ketik = !ukur && pilih("asal") === "ketik";
-  for (const el of document.querySelectorAll(".hanya-amati, .perlu-dataset"))
-    el.classList.toggle("d-none", (ukur && el.matches(".hanya-amati")) || (ketik && el.matches(".perlu-dataset")));
+// ---------- Hasil ----------
+// "Sebelum" dan "Sesudah" berisi judul yang sama, sehingga barisnya bisa berpindah posisi.
+function gambarHasil(animasi = true) {
+  if (!sim) return;
+  const akhir = sim.keadaan.iteratif.at(-1).urutan;
+  const saring = $("saring").value.trim().toLowerCase();
+  const cocok = akhir.filter(id => sim.data[id].judul.toLowerCase().includes(saring));
+  let ids = cocok.slice(0, tampil);
+  const asal = pilih("urut") === "asal";
+  if (asal) ids = [...ids].sort((x, y) => x - y);
+  const lama = new Map($$("#urutan li").map(li => [li.dataset.id, li.getBoundingClientRect().top]));
+  $("urutan").innerHTML = ids.map((id, i) => {
+    const b = sim.data[id];
+    return `<li data-id="${id}"><span class="nomor">${asal ? id + 1 : i + 1}</span><b>${label(b)}</b><span>${aman(b.judul)}</span><small>${aman(b.kategori || "")}</small></li>`;
+  }).join("");
+  if (animasi && !tanpaGerak.matches)
+    for (const li of $("urutan").children) {
+      const dulu = lama.get(li.dataset.id);
+      li.animate(dulu === undefined ? [{ opacity: 0 }, { opacity: 1 }] :
+        [{ transform: `translateY(${dulu - li.getBoundingClientRect().top}px)` }, { transform: "none" }],
+        { duration: 600, easing: "cubic-bezier(.3,1,.4,1)" });
+    }
+  $("jumlahHasil").textContent = `${ids.length} dari ${cocok.length} judul` + (asal ? ", nomor = posisi asal" : "");
+  $("lagi").hidden = cocok.length <= tampil;
+}
+
+function ringkasan() {
+  const tr = (judul, isi) => `<tr><th scope="row">${judul}</th>${ALGO.map(a => `<td>${isi(a)}</td>`).join("")}</tr>`;
+  $("ringkas").innerHTML =
+    `<thead><tr><th scope="col">Ukuran</th>${ALGO.map(a => `<th scope="col">${NAMA[a]}</th>`).join("")}</tr></thead><tbody>` +
+    tr("Waktu (ms)", a => sim[a].ms.toFixed(5)) +
+    tr("Perbandingan", a => sim[a].perbandingan) +
+    tr("Kedalaman call stack", a => sim[a].kedalaman) +
+    tr("Buffer gabung (byte)", () => sim.buffer) +
+    tr("Hasil urut", a => sim[a].benar ? "Benar" : "Salah") + "</tbody>";
+}
+
+// ---------- Event ----------
+function aturForm() {
+  const ketik = pilih("sumber") === "ketik";
   $("boxKetik").classList.toggle("d-none", !ketik);
-  $("boxCari").classList.toggle("d-none", pilih("key") !== "kata");
-  $("pilihRinci").classList.toggle("d-none", pilih("algo") !== "both");
-  for (const a of ALGO) $("jalur-" + a).classList.toggle("d-none", !["both", a].includes(pilih("algo")));
-  $("panggung").classList.toggle("satu", pilih("algo") !== "both");
+  for (const el of $$(".perlu-dataset")) el.classList.toggle("d-none", ketik);
+  $("cari").classList.toggle("d-none", pilih("key") !== "kata");
+  $("nVal").textContent = $("n").value;
 }
 
-$("atur").onsubmit = e => { e.preventDefault(); muat(); };
-$("atur").onchange = e => {
+function aturAlgo() {
+  const algo = pilih("algo");
+  for (const a of ALGO) $("jalur-" + a).classList.toggle("d-none", !["both", a].includes(algo));
+  $("panggung").classList.toggle("satu", algo !== "both");
+  $("pilihRinci").classList.toggle("d-none", algo !== "both");
+  if (sim) rincian();
+}
+
+let tunda;
+const muatNanti = () => { clearTimeout(tunda); tunda = setTimeout(muat, 120); };
+
+addEventListener("change", e => {
   const nama = e.target.name || e.target.id;
-  if (nama === "sumber") $("cari").value = $("sumber").value === "kaggle" ? "corona" : "history"; // kata yang ada di datasetnya
-  aturTampilan();
-  if (nama !== "algo") return muat();
-  berhenti();
-  if (sim) { gambar(); ringkasan(); }
-};
-$("n").oninput = () => $("nVal").textContent = $("n").value;
+  if (nama === "sumber") $("cari").value = pilih("sumber") === "gutenberg" ? "history" : "corona"; // kata yang ada di datasetnya
+  if (["sumber", "key", "cari", "kondisi", "teks"].includes(nama)) { aturForm(); muat(); }
+  if (nama === "algo") aturAlgo();
+  if (nama === "rinci" && sim) rincian();
+  if (nama === "urut") gambarHasil();
+});
+$("n").oninput = () => { $("nVal").textContent = $("n").value; muatNanti(); };
+for (const b of $$("[data-n]")) b.onclick = () => { $("n").value = b.dataset.n; aturForm(); muat(); };
+for (const b of $$("[data-sizes]")) b.onclick = () => $("sizes").value = b.dataset.sizes;
+for (const g of $$(".glif")) g.innerHTML = g.dataset.bentuk.split(",").map(v => `<i style="height:${v * 11}%"></i>`).join("");
+
 $("putar").onclick = putar;
 $("awal").onclick = () => lompat(0);
 $("prev").onclick = () => lompat(langkah - 1);
 $("next").onclick = () => lompat(langkah + 1);
-$("akhir").onclick = () => lompat(+$("geser").max);
+$("akhir").onclick = () => sim && lompat(sim.total);
 $("geser").oninput = () => lompat(+$("geser").value);
-$("pilihRinci").onchange = () => sim && rincian();
-$("semua").onclick = () => { semuaUrutan = !semuaUrutan; urutanAkhir(); };
+$("speed").oninput = gambar;
+for (const a of ALGO) {
+  $("peta-" + a).onclick = e => e.target.dataset.i && lompat(+e.target.dataset.i);
+  $("batang-" + a).onpointermove = e => {
+    const id = e.target.dataset.id;
+    tip(id === undefined ? "" : `${label(sim.data[id])}\n${sim.data[id].judul}`, e.clientX, e.clientY);
+  };
+  $("batang-" + a).onpointerleave = () => tip("");
+}
+
 $("formUkur").onsubmit = e => { e.preventDefault(); ukurRentang(); };
-$("keUkur").onclick = () => { bootstrap.Tab.getOrCreateInstance($("tombolUkur")).show(); $("tombolUkur").focus(); };
-document.addEventListener("shown.bs.tab", () => {
-  berhenti();
-  aturTampilan();
-  if (hasilUkur) garis(hasilUkur);
-});
-addEventListener("resize", () => hasilUkur && garis(hasilUkur));
-// Pintasan keyboard di tab Amati, selama fokus tidak di dalam kontrol.
+$("garis").onpointermove = e => {
+  if (!rows.length) return;
+  const { X } = tataGrafik($("garis")), x = e.offsetX;
+  const i = rows.reduce((best, r, j) => Math.abs(X(r.n) - x) < Math.abs(X(rows[best].n) - x) ? j : best, 0);
+  gambarGrafik(i);
+  tip(`n = ${rows[i].n}\n` + rows[i].hasil.map(h => `${NAMA[h.algoritma]}: ${h.ms.toFixed(5)} ms`).join("\n"), e.clientX, e.clientY);
+};
+$("garis").onpointerleave = () => { gambarGrafik(); tip(""); };
+
+$("saring").oninput = () => { tampil = 30; gambarHasil(false); };
+$("lagi").onclick = () => { tampil += 30; gambarHasil(); };
+
+function pakaiTema(tema) {
+  document.documentElement.dataset.bsTheme = tema;
+  gambarGrafik();
+}
+$("tema").onclick = () => {
+  const tema = document.documentElement.dataset.bsTheme === "dark" ? "light" : "dark";
+  localStorage.setItem("tema", tema);
+  pakaiTema(tema);
+};
+pakaiTema(localStorage.getItem("tema") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+
+// Pintasan keyboard di halaman proses, selama fokus tidak di dalam kontrol.
 addEventListener("keydown", e => {
-  if (!$("amati").classList.contains("active") || e.target.closest("input, select, textarea, button")) return;
+  if (halaman !== "proses" || e.target.closest("input, select, textarea, button, a")) return;
   const aksi = { " ": putar, ArrowLeft: () => lompat(langkah - 1), ArrowRight: () => lompat(langkah + 1) }[e.key];
-  if (aksi && sim) { e.preventDefault(); aksi(); }
+  if (aksi) { e.preventDefault(); aksi(); }
 });
+addEventListener("hashchange", buka);
+addEventListener("resize", () => gambarGrafik());
+// Ukuran tombol menu berubah saat font selesai dimuat atau layar berubah; penanda mengikutinya.
+const pengamat = new ResizeObserver(geserPenanda);
+for (const a of $$(".langkah-nav a")) pengamat.observe(a);
 // pageshow terjadi setelah browser mengembalikan isi form saat halaman dimuat ulang.
 addEventListener("pageshow", () => {
-  $("nVal").textContent = $("n").value;
-  aturTampilan();
+  aturForm();
+  aturAlgo();
+  buka();
   muat();
 });
