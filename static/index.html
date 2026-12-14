@@ -3,206 +3,162 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Perbandingan Merge Sort: Iteratif vs Rekursif</title>
+  <title>Merge Sort: Iteratif vs Rekursif</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="style.css" rel="stylesheet">
 </head>
 <body>
-<a class="lompat" href="#lab">Langsung ke simulasi</a>
+<a class="lompat" href="#isi">Langsung ke isi</a>
 
-<header class="hero">
-  <div id="lapis1" class="lapis lapis-jauh" aria-hidden="true"></div>
-  <div id="lapis2" class="lapis lapis-dekat" aria-hidden="true"></div>
-  <div class="container hero-isi">
-    <h1>Ribuan judul berita, dua cara mengurutkannya</h1>
-    <p>Merge Sort versi loop dan versi rekursi diadu pada data asli: langkah demi langkah, lalu diukur waktunya.</p>
-    <a class="btn btn-primary btn-lg" href="#lab">Coba simulasinya</a>
-    <a class="btn btn-outline-dark btn-lg" href="#cerita">Lihat cara kerjanya</a>
+<header class="bilah">
+  <div class="container-xxl d-flex flex-wrap align-items-baseline gap-2 gap-md-3">
+    <h1 class="bilah-judul">Merge Sort: iteratif vs rekursif</h1>
+    <p class="bilah-sub">Analisis Kompleksitas Algoritma, IF-49-12</p>
   </div>
 </header>
 
-<section id="cerita" class="cerita" aria-labelledby="judulCerita">
-  <div class="lengket">
-    <div class="container">
-      <h2 id="judulCerita">Gulir untuk mengurutkan</h2>
-      <p id="ceritaTeks" class="cerita-teks"></p>
-      <div id="panggung" class="panggung" role="img"></div>
-    </div>
-  </div>
-</section>
+<div class="container-xxl tata">
+  <aside class="pengaturan" aria-labelledby="judulPengaturan">
+    <h2 id="judulPengaturan" class="judul-bagian">Pengaturan</h2>
 
-<section class="samping" aria-label="Ringkasan kedua algoritma">
-  <div class="lengket">
-    <div id="rel" class="rel">
-      <article class="panel">
-        <h2 class="iter">Iteratif</h2>
-        <p>Mulai dari blok berisi satu berita. Gabungkan berpasangan, lalu blok 2, 4, 8, dan seterusnya.</p>
-        <pre>for w := 1; w &lt; n; w *= 2 {
-    for lo := 0; lo &lt; n-w; lo += 2*w {
-        merge(a[lo:hi], tmp, w, cmp)
-    }
-}</pre>
-      </article>
-      <article class="panel">
-        <h2 class="rek">Rekursif</h2>
-        <p>Belah data jadi dua, urutkan tiap belahan dengan cara yang sama, lalu gabungkan.</p>
-        <pre>mid := len(a) / 2
-rekursif(a[:mid])
-rekursif(a[mid:])
-merge(a, tmp, mid, cmp)</pre>
-      </article>
-      <article class="panel">
-        <h2>Sama-sama O(n log n)</h2>
-        <p>Data naik 10 kali, kerja hanya naik sekitar 13 kali.</p>
-        <table class="table">
-          <thead><tr><th scope="col">n</th><th scope="col">n log₂ n</th></tr></thead>
-          <tbody><tr><td>100</td><td>664</td></tr><tr><td>1.000</td><td>9.966</td></tr><tr><td>10.000</td><td>132.877</td></tr></tbody>
-        </table>
-      </article>
-      <article class="panel">
-        <h2>Datanya asli</h2>
-        <p>91.017 judul berita Indonesia dari Kaggle dan puluhan ribu judul buku dari Project Gutenberg.</p>
-        <p>Urutkan menurut tanggal terbit atau relevansi terhadap kata kunci.</p>
-        <a class="btn btn-primary" href="#lab">Ke simulasi</a>
-      </article>
-    </div>
-  </div>
-</section>
-
-<div id="lab" class="container-fluid lab">
-  <div class="row">
-
-    <aside class="col-lg-3 sidebar p-4">
-      <h2 class="h4">Pengaturan</h2>
-
-      <label class="form-label mt-3" for="sumber">Dataset</label>
+    <div class="kelompok">
+      <label class="form-label" for="sumber">Dataset</label>
       <select id="sumber" class="form-select">
-        <option value="kaggle">Indonesian News Title (Kaggle)</option>
-        <option value="gutenberg">Project Gutenberg (judul buku)</option>
+        <option value="kaggle">Judul berita Indonesia (Kaggle)</option>
+        <option value="gutenberg">Judul buku (Project Gutenberg)</option>
       </select>
 
-      <label class="form-label mt-3" for="key">Urutkan berdasarkan</label>
+      <label class="form-label" for="key">Urutkan berdasarkan</label>
       <select id="key" class="form-select">
         <option value="tanggal">Tanggal publikasi</option>
         <option value="kata">Relevansi kata kunci</option>
       </select>
       <div id="boxCari" class="d-none">
-        <label class="form-label mt-3" for="cari">Kata kunci pencarian</label>
+        <label class="form-label" for="cari">Kata kunci pencarian</label>
         <input id="cari" class="form-control" value="corona">
       </div>
+    </div>
 
-      <fieldset>
-      <legend class="fs-6 mt-3 mb-1">Tipe dataset</legend>
+    <fieldset class="kelompok">
+      <legend class="form-label">Sumber data simulasi</legend>
       <div class="form-check">
         <input class="form-check-input" type="radio" name="jenis" id="jAcak" value="acak" checked>
-        <label class="form-check-label" for="jAcak">Ambil acak dari dataset</label>
+        <label class="form-check-label" for="jAcak">Sampel acak dari dataset</label>
       </div>
       <div class="form-check">
         <input class="form-check-input" type="radio" name="jenis" id="jInput" value="input">
-        <label class="form-check-label" for="jInput">Input sendiri</label>
+        <label class="form-check-label" for="jInput">Ketik sendiri</label>
       </div>
-      </fieldset>
 
       <div id="boxAcak">
-        <label class="form-label mt-3" for="n">Ukuran data: <b id="nVal">50</b> berita</label>
+        <label class="form-label" for="n">Ukuran data <span class="nilai" id="nVal">50</span></label>
         <input id="n" type="range" class="form-range" min="2" max="200" value="50">
-        <label class="form-label" for="kondisi">Kondisi data</label>
+        <label class="form-label" for="kondisi">Kondisi awal</label>
         <select id="kondisi" class="form-select">
           <option value="acak">Acak</option>
           <option value="terurut">Sudah terurut</option>
           <option value="terbalik">Terurut terbalik</option>
         </select>
-        <button id="baru" class="btn btn-outline-dark w-100 mt-2">Buat data baru</button>
+        <button id="baru" type="button" class="btn btn-outline-secondary w-100">Ambil sampel lain</button>
       </div>
 
       <div id="boxInput" class="d-none">
-        <label class="form-label mt-3" for="teks">Tanggal (YYYY-MM-DD) atau judul berita, pisah koma</label>
+        <label class="form-label" for="teks">Tanggal (YYYY-MM-DD) atau judul, pisahkan dengan koma</label>
         <textarea id="teks" class="form-control" rows="3">2024-03-05, 2021-07-19, 2023-01-02, 2020-11-30, 2022-08-17</textarea>
       </div>
+    </fieldset>
 
-      <label class="form-label mt-3" for="speed">Kecepatan animasi: <b id="speedVal">300</b> ms</label>
+    <div class="kelompok">
+      <label class="form-label" for="speed">Jeda animasi <span class="nilai"><span id="speedVal">300</span> ms</span></label>
       <input id="speed" type="range" class="form-range" min="1" max="2000" value="300">
+    </div>
 
-      <hr>
-      <div class="fw-bold">Data yang digunakan</div>
-      <pre id="preview" class="preview" tabindex="0" aria-label="Data yang digunakan"></pre>
+    <details class="kelompok">
+      <summary>Data yang dipakai</summary>
+      <pre id="preview" class="preview" tabindex="0" aria-label="Data yang dipakai"></pre>
+    </details>
 
-      <button id="mulai" class="btn btn-primary w-100">Mulai Simulasi</button>
-    </aside>
+    <button id="mulai" type="button" class="btn btn-primary w-100">Mulai simulasi</button>
+  </aside>
 
-    <main class="col-lg-9 p-4">
-      <h2>Simulasi dan pengukuran</h2>
-      <div id="pesan" class="alert alert-info" role="status">Atur data di samping, lalu klik <b>Mulai Simulasi</b> untuk melihat animasinya.</div>
+  <main id="isi" class="konten">
+    <div id="pesan" class="alert alert-info" role="status">Atur data di panel kiri, lalu pilih Mulai simulasi.</div>
 
-      <section id="simulasi" class="d-none">
-        <h3 class="h4">Kontrol visualisasi</h3>
-        <div class="d-flex gap-2 flex-wrap mb-2">
-          <button id="awal" class="btn btn-outline-dark flex-fill">Awal</button>
-          <button id="prev" class="btn btn-outline-dark flex-fill">Prev</button>
-          <button id="putar" class="btn btn-dark flex-fill">Putar Ulang</button>
-          <button id="next" class="btn btn-outline-dark flex-fill">Next</button>
-          <button id="akhir" class="btn btn-outline-dark flex-fill">Akhir</button>
+    <section id="simulasi" class="panel d-none" aria-labelledby="judulVis">
+      <div class="panel-kepala">
+        <h2 id="judulVis" class="judul-bagian">Visualisasi langkah</h2>
+        <div class="btn-group" role="group" aria-label="Kontrol langkah">
+          <button id="awal" type="button" class="btn btn-outline-secondary">Awal</button>
+          <button id="prev" type="button" class="btn btn-outline-secondary">Sebelumnya</button>
+          <button id="putar" type="button" class="btn btn-dark">Putar Ulang</button>
+          <button id="next" type="button" class="btn btn-outline-secondary">Berikutnya</button>
+          <button id="akhir" type="button" class="btn btn-outline-secondary">Akhir</button>
         </div>
-        <label class="form-label" for="geser">Langkah ke-<b id="geserVal">0</b></label>
+      </div>
+
+      <div class="geser-baris">
+        <label class="form-label mb-0" for="geser">Langkah <span class="nilai" id="geserVal">0</span></label>
         <input id="geser" type="range" class="form-range" min="0" value="0">
+      </div>
 
-        <ul class="legenda" aria-label="Arti warna batang">
-          <li><span class="kunci-warna"></span>Belum digabung</li>
-          <li><span class="kunci-warna kiri"></span>Dari bagian kiri</li>
-          <li><span class="kunci-warna kanan"></span>Dari bagian kanan</li>
-          <li><span class="kunci-warna selesai"></span>Selesai</li>
-        </ul>
-        <div class="row g-3">
-          <div class="col-md-6">
-            <h3 class="h4 iter">Algoritma Iteratif</h3>
-            <p class="small">Bottom-up: blok 1, 2, 4, ... digabung dengan loop</p>
-            <div class="plot">
-              <div id="y-iteratif" class="sumbu-y"></div>
-              <div id="kotak-iteratif" class="kotak" role="img"></div>
-              <div></div>
-              <div id="x-iteratif" class="sumbu-x"></div>
-            </div>
-            <div id="info-iteratif" class="status status-iter"></div>
-            <div class="progress mt-2"><div id="progres-iteratif" class="progress-bar bg-info"></div></div>
+      <ul class="legenda" aria-label="Arti warna batang">
+        <li><span class="kunci-warna"></span>Belum digabung</li>
+        <li><span class="kunci-warna kiri"></span>Dari bagian kiri</li>
+        <li><span class="kunci-warna kanan"></span>Dari bagian kanan</li>
+        <li><span class="kunci-warna selesai"></span>Selesai</li>
+      </ul>
+
+      <div class="row g-4">
+        <div class="col-lg-6">
+          <h3 class="judul-algo iter">Iteratif <span>bottom-up, blok 1, 2, 4, ... digabung dengan loop</span></h3>
+          <div class="plot">
+            <div id="y-iteratif" class="sumbu-y"></div>
+            <div id="kotak-iteratif" class="kotak" role="img"></div>
+            <div></div>
+            <div id="x-iteratif" class="sumbu-x"></div>
           </div>
-          <div class="col-md-6">
-            <h3 class="h4 rek">Algoritma Rekursif</h3>
-            <p class="small">Top-down: belah dua, urutkan tiap bagian, lalu gabung</p>
-            <div class="plot">
-              <div id="y-rekursif" class="sumbu-y"></div>
-              <div id="kotak-rekursif" class="kotak" role="img"></div>
-              <div></div>
-              <div id="x-rekursif" class="sumbu-x"></div>
-            </div>
-            <div id="info-rekursif" class="status status-rek"></div>
-            <div class="progress mt-2"><div id="progres-rekursif" class="progress-bar rek-bar"></div></div>
-          </div>
+          <div class="progress" role="presentation"><div id="progres-iteratif" class="progress-bar bar-iter"></div></div>
+          <div id="info-iteratif" class="rincian"></div>
         </div>
-        <p class="small mt-2 text-secondary">Sumbu tegak: peringkat nilai (tanggal atau relevansi). Sumbu datar: posisi di array. Arahkan kursor ke batang untuk melihat beritanya.</p>
-      </section>
+        <div class="col-lg-6">
+          <h3 class="judul-algo rek">Rekursif <span>top-down, belah dua, urutkan, lalu gabung</span></h3>
+          <div class="plot">
+            <div id="y-rekursif" class="sumbu-y"></div>
+            <div id="kotak-rekursif" class="kotak" role="img"></div>
+            <div></div>
+            <div id="x-rekursif" class="sumbu-x"></div>
+          </div>
+          <div class="progress" role="presentation"><div id="progres-rekursif" class="progress-bar bar-rek"></div></div>
+          <div id="info-rekursif" class="rincian"></div>
+        </div>
+      </div>
+      <p class="catatan">Sumbu tegak: peringkat nilai (tanggal atau relevansi). Sumbu datar: posisi di array. Arahkan kursor ke batang untuk melihat judulnya.</p>
+    </section>
 
-      <ul class="nav nav-tabs mt-4" role="tablist">
-        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabStat" type="button" role="tab" aria-controls="tabStat" aria-selected="true">Ringkasan statistik</button></li>
+    <section class="panel" aria-labelledby="judulHasil">
+      <h2 id="judulHasil" class="judul-bagian">Hasil</h2>
+      <ul class="nav nav-underline" role="tablist">
+        <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabStat" type="button" role="tab" aria-controls="tabStat" aria-selected="true">Ringkasan</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabGrafik" type="button" role="tab" aria-controls="tabGrafik" aria-selected="false">Grafik perbandingan</button></li>
         <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRange" type="button" role="tab" aria-controls="tabRange" aria-selected="false">Running time per ukuran</button></li>
       </ul>
 
       <div class="tab-content pt-3">
-        <div id="tabStat" class="tab-pane active">
-          <p class="text-secondary" id="statKosong">Belum ada simulasi.</p>
+        <div id="tabStat" class="tab-pane active" role="tabpanel">
+          <p class="text-secondary" id="statKosong">Jalankan simulasi untuk melihat ringkasan.</p>
           <div id="stat" class="row g-3"></div>
-          <div id="simpulan" class="status mt-3 d-none"></div>
+          <div id="simpulan" class="simpulan d-none"></div>
         </div>
 
-        <div id="tabGrafik" class="tab-pane">
+        <div id="tabGrafik" class="tab-pane" role="tabpanel">
           <div class="row g-3">
             <div class="col-md-6"><canvas id="barWaktu" role="img" aria-label="Grafik waktu eksekusi" width="440" height="320" class="w-100 grafik"></canvas></div>
             <div class="col-md-6"><canvas id="barLangkah" role="img" aria-label="Grafik perbandingan dan kedalaman" width="440" height="320" class="w-100 grafik"></canvas></div>
           </div>
         </div>
 
-        <div id="tabRange" class="tab-pane">
-          <div class="row g-2 align-items-end">
+        <div id="tabRange" class="tab-pane" role="tabpanel">
+          <div class="row g-3 align-items-end">
             <div class="col-md-3">
               <label class="form-label" for="algo">Algoritma</label>
               <select id="algo" class="form-select">
@@ -212,25 +168,24 @@ merge(a, tmp, mid, cmp)</pre>
               </select>
             </div>
             <div class="col-md-9">
-              <label class="form-label" for="sizes">Ukuran input (pisah koma, maksimal 78000)</label>
+              <label class="form-label" for="sizes">Ukuran input, pisahkan dengan koma (maksimal 78000)</label>
               <input id="sizes" class="form-control" value="1,10,20,50,100,200,500,1000,2000,5000,10000">
             </div>
-            <div class="col-12">
-              <button id="ukur" class="btn btn-success">Ukur running time</button>
-              <span id="status" class="ms-2 text-secondary" role="status"></span>
+            <div class="col-12 d-flex flex-wrap align-items-center gap-3">
+              <button id="ukur" type="button" class="btn btn-primary">Ukur running time</button>
+              <span id="status" class="text-secondary" role="status"></span>
             </div>
           </div>
           <div class="table-responsive mt-3">
-            <table class="table table-bordered table-striped text-end"><caption class="visually-hidden">Running time per ukuran input</caption><thead id="head"></thead><tbody id="body"></tbody></table>
+            <table class="table table-sm tabel-angka"><caption class="visually-hidden">Running time per ukuran input</caption><thead id="head"></thead><tbody id="body"></tbody></table>
           </div>
           <canvas id="garis" role="img" aria-label="Grafik running time" width="900" height="360" class="w-100 grafik d-none"></canvas>
         </div>
       </div>
-    </main>
-  </div>
+    </section>
+  </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="app.js"></script>
-<script src="cerita.js"></script>
 </body>
 </html>

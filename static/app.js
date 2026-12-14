@@ -1,8 +1,8 @@
 const $ = id => document.getElementById(id);
 const ALGO = ["iteratif", "rekursif"];
 const NAMA = { iteratif: "Iteratif", rekursif: "Rekursif" };
-const WARNA = { iteratif: "#0b6e7a", rekursif: "#5b3fc4" };
-const TINTA = "#17223b";
+const WARNA = { iteratif: "#0e7480", rekursif: "#5f43c4" };
+const TINTA = "#1c2433";
 const kurangiGerak = matchMedia("(prefers-reduced-motion: reduce)");
 
 let data = [];        // berita yang dipakai simulasi
@@ -57,7 +57,7 @@ async function segarkan() {
     data = await muatData();
     $("preview").textContent = data.slice(0, 50).map((b, i) => `${i}. ${$("key").value === "tanggal" ? tgl(b) : b.judul}`).join("\n") +
       (data.length > 50 ? "\n..." : "") + `\n\nJumlah: ${data.length} berita`;
-    tampilPesan("Data siap. Klik Mulai Simulasi.");
+    tampilPesan("Data siap. Pilih Mulai simulasi.");
   } catch (e) {
     data = [];
     $("preview").textContent = "";
@@ -191,7 +191,7 @@ async function mulai() {
     tampilPesan(e.message, "warning");
   } finally {
     $("mulai").disabled = false;
-    $("mulai").textContent = "Mulai Simulasi";
+    $("mulai").textContent = "Mulai simulasi";
   }
 }
 

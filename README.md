@@ -20,7 +20,6 @@ Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top
 | `simulasi.go` | pencatatan langkah untuk animasi |
 | `static/index.html`, `style.css` | isi halaman dan tampilan |
 | `static/app.js` | visualisasi data: animasi, tabel, grafik |
-| `static/cerita.js` | efek scroll di pembuka (mati otomatis jika gerak dikurangi) |
 | `sort_test.go` | tes kebenaran |
 
 ## Dataset
