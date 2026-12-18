@@ -66,7 +66,7 @@ function buka() {
   for (const a of $$(".langkah-nav a")) a.toggleAttribute("aria-current", a.dataset.hal === nama);
   geserPenanda();
   scrollTo(0, 0);
-  if (nama === "waktu") gambarGrafik();
+  if (nama === "waktu") gambarSemua();
   if (nama === "hasil") { tampil = 30; gambarHasil(false); }
 }
 
@@ -75,7 +75,7 @@ function buka() {
 async function muat() {
   berhenti();
   const nomor = ++permintaan;
-  const key = pilih("key"), cari = $("cari").value, sumber = pilih("sumber");
+  const key = pilih("key"), cari = $("cari").value, sumber = "gabungan";
   try {
     const data = await minta("/api/data?" + new URLSearchParams(
       { n: $("n").value, seed: 1, sumber, key, kondisi: pilih("kondisi"), cari }));
@@ -140,7 +140,7 @@ function pratinjau() {
   $("ringkasData").textContent = `${n} judul`;
   $("cuplikan").innerHTML = sim.data.slice(0, 5).map((b, i) =>
     `<li style="animation-delay:${i * 50}ms"><b>${label(b)}</b><span title="${aman(b.judul)}">${aman(b.judul)}</span></li>`).join("");
-  $("chipData").textContent = `${{ kaggle: "Berita Indonesia", gutenberg: "Judul buku" }[pilih("sumber")]}, ` +
+  $("chipData").textContent = `Berita + buku, ` +
     `${pilih("kondisi")}, urut ${sim.key === "tanggal" ? "tanggal" : sim.key === "judul" ? "judul A–Z" : `kata "${$("cari").value}"`}. Ubah`;
 }
 
@@ -255,42 +255,84 @@ function lompat(ke) {
 }
 
 // ---------- Adu waktu ----------
+// Tiap ukuran diuji pada tiga kondisi data: terbaik, rata-rata, dan terburuk.
+const KONDISI = [
+  { id: "terurut", nama: "Kasus terbaik (data sudah terurut)", pendek: "Terbaik", warna: "kanan" },
+  { id: "acak", nama: "Kasus rata-rata (data acak)", pendek: "Rata-rata", warna: "utama" },
+  { id: "terbalik", nama: "Kasus terburuk (data terbalik)", pendek: "Terburuk", warna: "kiri" },
+];
+let panelUji = [];       // satu grafik per panel: { judul, seri: [{ nama, warna, putus, ambil(r) }] }
+
+const nilaiMs = (r, kond, algo) => r.kondisi[kond].find(h => h.algoritma === algo).ms;
+
+function susunPanel(algoUji) {
+  if (algoUji.length === 2)
+    return KONDISI.map(k => ({
+      judul: k.nama,
+      seri: algoUji.map((a, i) => ({ nama: NAMA[a], warna: a === "iteratif" ? "iter" : "rek", putus: i === 1, ambil: r => nilaiMs(r, k.id, a) })),
+    }));
+  const a = algoUji[0];
+  return [{
+    judul: `${NAMA[a]}: terbaik, rata-rata, dan terburuk`,
+    seri: KONDISI.map((k, i) => ({ nama: k.pendek, warna: k.warna, putus: i === 2, ambil: r => nilaiMs(r, k.id, a) })),
+  }];
+}
+
 async function ukurRentang() {
-  const sizes = $("sizes").value.split(",").map(s => parseInt(s, 10)).filter(n => n >= 1);
+  const sizes = [...new Set($("sizes").value.split(",").map(s => parseInt(s, 10)).filter(n => n >= 1))].sort((a, b) => a - b);
   if (!sizes.length) { $("status").textContent = "Isi minimal satu ukuran, misalnya 1000."; return; }
-  const umum = {
-    sumber: pilih("sumber"),
-    algo: "both", key: pilih("key"), kondisi: pilih("kondisi"), cari: $("cari").value,
-  };
+  const pilihan = pilih("algoUji"), algoUji = pilihan === "both" ? ALGO : [pilihan];
+  const umum = { sumber: "gabungan", algo: pilihan, key: pilih("key"), cari: $("cari").value };
   $("ukur").disabled = true;
   $("putusan").textContent = "";
+  for (const a of ALGO) $("jalurUji-" + a).classList.toggle("d-none", !algoUji.includes(a));
   ukuranUji = sizes;
   rows = [];
+  panelUji = susunPanel(algoUji);
+  $("grafikUji").innerHTML = panelUji.map((p, i) =>
+    `<div class="${panelUji.length > 1 ? "col-12 col-xl-4" : "col-12"}"><div class="panel h-100"><h2 class="garis-judul">${p.judul}</h2>` +
+    `<canvas class="garis" data-i="${i}" role="img" aria-label="Grafik running time: ${p.judul}"></canvas></div></div>`).join("");
+  for (const c of $$("#grafikUji canvas")) {
+    c.onpointermove = e => sorotGrafik(c, e);
+    c.onpointerleave = () => { gambarSemua(); tip(""); };
+  }
   $("body").innerHTML = "";
   const rasio = `<th title="Waktu dibagi n·log₂ n, dalam nanodetik. Kalau hampir sama di semua ukuran, waktunya tumbuh sebanding n·log₂ n.">ns ÷ n·log₂ n</th>`;
-  $("head").innerHTML = `<tr><th>Jumlah data</th><th title="Hitungan teoretis merge sort">n·log₂ n</th><th>Iteratif (ms)</th><th>Banding iteratif</th>${rasio}` +
-    `<th>Rekursif (ms)</th><th>Banding rekursif</th>${rasio}<th>Hasil urut</th></tr>`;
+  $("head").innerHTML = `<tr><th>Jumlah data</th><th>Kondisi</th><th title="Hitungan teoretis merge sort">n·log₂ n</th>` +
+    algoUji.map(a => `<th>${NAMA[a]} (ms)</th><th>Banding ${a}</th>${rasio}`).join("") + `<th>Hasil urut</th></tr>`;
+  const total = sizes.length * KONDISI.length;
+  let selesai = 0;
   try {
     for (const n of sizes) {
-      $("status").textContent = `Mengukur ${n} data (${rows.length + 1} dari ${sizes.length})`;
-      const jawab = await minta("/api/run?" + new URLSearchParams({ n, ...umum }));
-      rows.push({ n, ...jawab });
-      $("kemajuan").style.width = (100 * rows.length / sizes.length) + "%";
-      const maks = Math.max(...jawab.hasil.map(h => h.ms)) || 1;
-      for (const h of jawab.hasil) {
-        $("lari-" + h.algoritma).style.width = (100 * h.ms / maks) + "%";
-        $("ms-" + h.algoritma).textContent = h.ms.toFixed(5) + " ms";
+      const baris = { n, kondisi: {} };
+      rows.push(baris);
+      for (const k of KONDISI) {
+        $("status").textContent = `Mengukur ${n} data, ${k.pendek.toLowerCase()} (${selesai + 1} dari ${total})`;
+        const jawab = await minta("/api/run?" + new URLSearchParams({ n, ...umum, kondisi: k.id }));
+        baris.kondisi[k.id] = jawab.hasil;
+        selesai++;
+        $("kemajuan").style.width = (100 * selesai / total) + "%";
+        const maks = Math.max(...jawab.hasil.map(h => h.ms)) || 1;
+        for (const h of jawab.hasil) {
+          $("lari-" + h.algoritma).style.width = (100 * h.ms / maks) + "%";
+          $("ms-" + h.algoritma).textContent = h.ms.toFixed(5) + " ms";
+        }
+        const f = nLogN(n);
+        $("body").insertAdjacentHTML("beforeend", `<tr><th scope="row">${n}</th><td>${k.pendek}</td><td>${f ? Math.round(f) : "-"}</td>` +
+          jawab.hasil.map(h => `<td>${h.ms.toFixed(5)}</td><td>${h.perbandingan}</td><td>${f ? (h.ms * 1e6 / f).toFixed(1) : "-"}</td>`).join("") +
+          `<td>${jawab.hasil.every(h => h.benar) ? "Benar" : "Salah"}</td></tr>`);
+        $("hasilUkur").classList.remove("d-none");
+        gambarSemua();
       }
-      const f = nLogN(n);
-      $("body").insertAdjacentHTML("beforeend", `<tr><th scope="row">${n}</th><td>${f ? Math.round(f) : "-"}</td>` +
-        jawab.hasil.map(h => `<td>${h.ms.toFixed(5)}</td><td>${h.perbandingan}</td><td>${f ? (h.ms * 1e6 / f).toFixed(1) : "-"}</td>`).join("") +
-        `<td>${jawab.hasil.every(h => h.benar) ? "Benar" : "Salah"}</td></tr>`);
-      $("hasilUkur").classList.remove("d-none");
-      gambarGrafik();
     }
-    const akhir = rows.at(-1), [a, b] = [...akhir.hasil].sort((x, y) => x.ms - y.ms);
-    $("putusan").textContent = a.ms === b.ms ? `Seri pada ${akhir.n} data.` :
-      `${NAMA[a.algoritma]} lebih cepat ${(100 * (b.ms - a.ms) / b.ms).toFixed(1)}% pada ${akhir.n} data.`;
+    const akhir = rows.at(-1);
+    $("putusan").textContent = `Pada ${akhir.n} data: ` + KONDISI.map(k => {
+      const h = akhir.kondisi[k.id];
+      if (h.length === 1) return `${k.pendek.toLowerCase()} ${h[0].ms.toFixed(4)} ms`;
+      const [a, b] = [...h].sort((x, y) => x.ms - y.ms);
+      return a.ms === b.ms ? `${k.pendek.toLowerCase()} seri` :
+        `${k.pendek.toLowerCase()}: ${NAMA[a.algoritma]} lebih cepat ${(100 * (b.ms - a.ms) / b.ms).toFixed(1)}%`;
+    }).join("; ") + ".";
     $("status").textContent = "Selesai. Selisih beberapa persen wajar berubah tiap percobaan.";
   } catch (e) {
     $("status").textContent = "Gagal mengukur: " + e.message;
@@ -302,28 +344,34 @@ async function ukurRentang() {
 // Kompleksitas teoretis merge sort: T(n) = 2T(n/2) + n, yang menghasilkan n·log₂ n.
 const nLogN = n => n > 1 ? n * Math.log2(n) : 0;
 
-// Konstanta c (ms per satuan n·log₂ n) dari kuadrat terkecil terhadap rata-rata kedua algoritma.
-function konstantaTeori() {
+// Konstanta c (ms per satuan n·log₂ n) dari kuadrat terkecil terhadap rata-rata garis di satu grafik.
+function konstantaTeori(panel) {
   let ab = 0, bb = 0;
   for (const r of rows) {
-    const f = nLogN(r.n), t = r.hasil.reduce((s, h) => s + h.ms, 0) / r.hasil.length;
+    if (!lengkap(panel, r)) continue;
+    const f = nLogN(r.n), t = panel.seri.reduce((s, x) => s + x.ambil(r), 0) / panel.seri.length;
     ab += t * f; bb += f * f;
   }
   return bb ? ab / bb : 0;
 }
 
-const tataGrafik = c => {
-  const W = c.clientWidth, H = c.clientHeight, p = { kiri: 58, kanan: 18, atas: 34, bawah: 40 };
-  const maxX = Math.max(...ukuranUji);
-  const c0 = konstantaTeori();
-  const maxY = Math.max(...rows.flatMap(r => [...r.hasil.map(h => h.ms), c0 * nLogN(r.n)])) || 1;
-  return { W, H, p, maxY, X: n => p.kiri + (n / maxX) * (W - p.kiri - p.kanan), Y: v => H - p.bawah - (v / maxY) * (H - p.atas - p.bawah) };
-};
+// Baris yang belum lengkap (sedang diukur) dilewati.
+const lengkap = (panel, r) => panel.seri.every(s => { try { return Number.isFinite(s.ambil(r)); } catch { return false; } });
 
-function gambarGrafik(sorot = -1) {
-  const c = $("garis");
-  if (!rows.length || !c.clientWidth) return;
-  const { W, H, p, maxY, X, Y } = tataGrafik(c), rasio = devicePixelRatio || 1, g = c.getContext("2d");
+function tataGrafik(c, panel) {
+  const W = c.clientWidth, H = c.clientHeight, p = { kiri: 58, kanan: 18, atas: 34, bawah: 40 };
+  const ada = rows.filter(r => lengkap(panel, r));
+  const maxX = Math.max(...ada.map(r => r.n), 1);
+  const c0 = konstantaTeori(panel);
+  const maxY = Math.max(...ada.flatMap(r => [...panel.seri.map(s => s.ambil(r)), c0 * nLogN(r.n)]), 1e-9);
+  return { W, H, p, maxY, ada, X: n => p.kiri + (n / maxX) * (W - p.kiri - p.kanan), Y: v => H - p.bawah - (v / maxY) * (H - p.atas - p.bawah) };
+}
+
+function gambarGrafik(c, sorot = -1) {
+  const panel = panelUji[+c.dataset.i];
+  if (!panel || !rows.length || !c.clientWidth) return;
+  const { W, H, p, maxY, ada, X, Y } = tataGrafik(c, panel), rasio = devicePixelRatio || 1, g = c.getContext("2d");
+  if (!ada.length) return;
   c.width = W * rasio; c.height = H * rasio;
   g.scale(rasio, rasio);
   g.font = "12px 'Plus Jakarta Sans', system-ui";
@@ -336,47 +384,57 @@ function gambarGrafik(sorot = -1) {
   }
   g.textAlign = "center";
   let terakhir = -Infinity;                  // lewati label yang bertumpuk
-  for (const n of ukuranUji) {
-    if (X(n) - terakhir < 46) continue;
-    terakhir = X(n);
-    g.fillText(n, Math.min(terakhir, W - 20), H - p.bawah + 18);
+  for (const r of ada) {
+    if (X(r.n) - terakhir < 46) continue;
+    terakhir = X(r.n);
+    g.fillText(r.n, Math.min(terakhir, W - 20), H - p.bawah + 18);
   }
   g.fillText("Jumlah data (n)", W / 2, H - 6);
   g.textAlign = "left";
   g.fillText("Waktu (ms)", 4, 14);
-  if (sorot >= 0) {
+  if (sorot >= 0 && ada[sorot]) {
     g.strokeStyle = warna("redup");
-    g.beginPath(); g.moveTo(X(rows[sorot].n), p.atas); g.lineTo(X(rows[sorot].n), H - p.bawah); g.stroke();
+    g.beginPath(); g.moveTo(X(ada[sorot].n), p.atas); g.lineTo(X(ada[sorot].n), H - p.bawah); g.stroke();
   }
-  const cTeori = konstantaTeori();
+  let x0 = p.kiri + 28;
+  const legenda = (teks, w) => { g.fillStyle = warna("teks"); g.fillText(teks, x0 + 16, 14); x0 += 16 + g.measureText(teks).width + 16; };
+  const cTeori = konstantaTeori(panel);
   if (cTeori) {
     g.strokeStyle = g.fillStyle = warna("teks");
     g.lineWidth = 2;
     g.setLineDash([2, 5]);
     g.beginPath();
-    rows.forEach((r, j) => g[j ? "lineTo" : "moveTo"](X(r.n), Y(cTeori * nLogN(r.n))));
+    ada.forEach((r, j) => g[j ? "lineTo" : "moveTo"](X(r.n), Y(cTeori * nLogN(r.n))));
     g.stroke();
     g.setLineDash([]);
-    g.fillRect(p.kiri + 240, 5, 10, 10);
-    g.fillText("Teori n·log₂ n", p.kiri + 256, 14);
-    $("catatanTeori").textContent = `Garis titik-titik = c · n · log₂ n, dengan c = ${(cTeori * 1e6).toFixed(2)} ns yang dihitung dari datamu. ` +
+    g.fillRect(x0, 5, 10, 10);
+    legenda("Teori n·log₂ n");
+    $("catatanTeori").textContent = "Garis titik-titik = c · n · log₂ n, dengan c dihitung dari data tiap grafik. " +
       "Makin dekat titik hasil ukur ke garis itu, makin cocok dengan O(n log n). Dasarnya T(n) = 2T(n/2) + n.";
   }
-  rows[0].hasil.forEach(({ algoritma }, i) => {
-    const w = warna(algoritma === "iteratif" ? "iter" : "rek");
-    g.strokeStyle = g.fillStyle = w;
+  panel.seri.forEach(s => {
+    g.strokeStyle = g.fillStyle = warna(s.warna);
     g.lineWidth = 2.5;
-    g.setLineDash(i ? [7, 4] : []);          // garis kedua putus-putus agar tidak tertutup
+    g.setLineDash(s.putus ? [7, 4] : []);    // satu garis putus-putus agar tidak tertutup
     g.beginPath();
-    rows.forEach((r, j) => g[j ? "lineTo" : "moveTo"](X(r.n), Y(r.hasil[i].ms)));
+    ada.forEach((r, j) => g[j ? "lineTo" : "moveTo"](X(r.n), Y(s.ambil(r))));
     g.stroke();
     g.setLineDash([]);
-    rows.forEach((r, j) => { g.beginPath(); g.arc(X(r.n), Y(r.hasil[i].ms), j === sorot ? 6 : 3.5, 0, 7); g.fill(); });
-    g.fillRect(p.kiri + 40 + i * 100, 5, 10, 10);
-    g.fillStyle = warna("teks");
-    g.fillText(NAMA[algoritma], p.kiri + 56 + i * 100, 14);
+    ada.forEach((r, j) => { g.beginPath(); g.arc(X(r.n), Y(s.ambil(r)), j === sorot ? 6 : 3.5, 0, 7); g.fill(); });
+    g.fillRect(x0, 5, 10, 10);
+    legenda(s.nama);
   });
-  c.setAttribute("aria-label", "Grafik running time. Angka lengkap ada di tabel di bawah.");
+}
+
+const gambarSemua = () => $$("#grafikUji canvas").forEach(c => gambarGrafik(c));
+
+function sorotGrafik(c, e) {
+  const panel = panelUji[+c.dataset.i], { X, ada } = tataGrafik(c, panel);
+  if (!ada.length) return;
+  const i = ada.reduce((best, r, j) => Math.abs(X(r.n) - e.offsetX) < Math.abs(X(ada[best].n) - e.offsetX) ? j : best, 0);
+  gambarGrafik(c, i);
+  tip(`n = ${ada[i].n}\n` + panel.seri.map(s => `${s.nama}: ${s.ambil(ada[i]).toFixed(5)} ms`).join("\n") +
+    `\nTeori n·log₂ n: ${(konstantaTeori(panel) * nLogN(ada[i].n)).toFixed(5)} ms`, e.clientX, e.clientY);
 }
 
 // ---------- Hasil ----------
@@ -435,8 +493,7 @@ const muatNanti = () => { clearTimeout(tunda); tunda = setTimeout(muat, 120); };
 
 addEventListener("change", e => {
   const nama = e.target.name || e.target.id;
-  if (nama === "sumber") $("cari").value = pilih("sumber") === "gutenberg" ? "history" : "corona"; // kata yang ada di datasetnya
-  if (["sumber", "key", "cari", "kondisi"].includes(nama)) { aturForm(); muat(); }
+  if (["key", "cari", "kondisi"].includes(nama)) { aturForm(); muat(); }
   if (nama === "algo") aturAlgo();
   if (nama === "rinci" && sim) rincian();
   if (nama === "urut") gambarHasil();
@@ -468,16 +525,6 @@ for (const a of ALGO) {
 }
 
 $("formUkur").onsubmit = e => { e.preventDefault(); ukurRentang(); };
-$("garis").onpointermove = e => {
-  if (!rows.length) return;
-  const { X } = tataGrafik($("garis")), x = e.offsetX;
-  const i = rows.reduce((best, r, j) => Math.abs(X(r.n) - x) < Math.abs(X(rows[best].n) - x) ? j : best, 0);
-  gambarGrafik(i);
-  tip(`n = ${rows[i].n}\n` + rows[i].hasil.map(h => `${NAMA[h.algoritma]}: ${h.ms.toFixed(5)} ms`).join("\n") +
-    `\nTeori n·log₂ n: ${(konstantaTeori() * nLogN(rows[i].n)).toFixed(5)} ms`, e.clientX, e.clientY);
-};
-$("garis").onpointerleave = () => { gambarGrafik(); tip(""); };
-
 $("saring").oninput = () => { tampil = 30; gambarHasil(false); };
 $("lagi").onclick = () => { tampil += 30; gambarHasil(); };
 
@@ -488,7 +535,7 @@ addEventListener("keydown", e => {
   if (aksi) { e.preventDefault(); aksi(); }
 });
 addEventListener("hashchange", buka);
-addEventListener("resize", () => gambarGrafik());
+addEventListener("resize", gambarSemua);
 // Ukuran tombol menu berubah saat font selesai dimuat atau layar berubah; penanda mengikutinya.
 const pengamat = new ResizeObserver(geserPenanda);
 for (const a of $$(".langkah-nav a")) pengamat.observe(a);

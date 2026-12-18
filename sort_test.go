@@ -1,7 +1,10 @@
 package main
 
 import (
+	"encoding/json"
 	"math/bits"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +17,7 @@ func TestMain(m *testing.M) {
 		judul := []string{"Corona di Jakarta", "Harga naik", "Corona corona lagi"}[i%3]
 		semua["kaggle"] = append(semua["kaggle"], Berita{Judul: judul, Tanggal: int64((i * 7919) % 311)})
 	}
+	semua[gabungan] = slices.Concat(semua["kaggle"], semua["kaggle"])
 	os.Exit(m.Run())
 }
 
@@ -86,5 +90,28 @@ func TestMuatGutenberg(t *testing.T) {
 	d, err := muatCSV(f, sumberData["gutenberg"])
 	if err != nil || len(d) != 1 || d[0].Judul != "Judul Dua Baris" || d[0].Kategori != "en" {
 		t.Fatal(d, err)
+	}
+}
+
+// /api/run: tiap kondisi data dan pilihan algoritma menghasilkan jawaban benar; parameter salah ditolak.
+func TestRun(t *testing.T) {
+	ambil := func(query string) (*httptest.ResponseRecorder, []hasil) {
+		w := httptest.NewRecorder()
+		run(w, httptest.NewRequest("GET", "/api/run?"+query, nil))
+		var j struct{ Hasil []hasil }
+		json.NewDecoder(w.Body).Decode(&j)
+		return w, j.Hasil
+	}
+	for _, k := range []string{"acak", "terurut", "terbalik"} {
+		w, h := ambil("n=500&algo=both&key=judul&sumber=" + gabungan + "&kondisi=" + k)
+		if w.Code != http.StatusOK || len(h) != 2 || !h[0].Benar || !h[1].Benar {
+			t.Fatal(k, w.Code, h)
+		}
+	}
+	if _, h := ambil("n=100&algo=rekursif&key=tanggal&sumber=" + gabungan + "&kondisi=acak"); len(h) != 1 || h[0].Algoritma != "rekursif" {
+		t.Fatal(h)
+	}
+	if w, _ := ambil("n=999999&algo=both&key=tanggal&sumber=" + gabungan + "&kondisi=acak"); w.Code != http.StatusBadRequest {
+		t.Fatal("n terlalu besar harus ditolak", w.Code)
 	}
 }

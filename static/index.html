@@ -33,11 +33,7 @@
     <h1 id="judulData">Berita apa yang mau diurutkan?</h1>
     <div class="row g-4">
       <div class="col-lg-7">
-        <fieldset class="kartu-pilih tiga dua">
-          <legend class="visually-hidden">Sumber data</legend>
-          <label><input type="radio" name="sumber" value="kaggle" checked><span><strong>Berita Indonesia</strong><small>91.017 judul, Kaggle</small></span></label>
-          <label><input type="radio" name="sumber" value="gutenberg"><span><strong>Judul buku</strong><small>Project Gutenberg</small></span></label>
-        </fieldset>
+        <p class="redup small mb-0">Data: gabungan 91.017 judul berita (Kaggle) dan 78.518 judul buku (Project Gutenberg), diambil acak dari keduanya.</p>
 
         <h2>Urutkan menurut</h2>
         <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -175,7 +171,12 @@
       <a href="#data" id="chipData" class="chip-data"></a>
     </div>
     <form id="formUkur" class="panel">
-      <label class="form-label" for="sizes">Ukuran data yang diuji (maksimal 78000)</label>
+      <div class="pil mb-3" role="group" aria-label="Algoritma yang diuji">
+        <label><input type="radio" name="algoUji" value="both" checked><span>Adu keduanya</span></label>
+        <label><input type="radio" name="algoUji" value="iteratif"><span>Iteratif saja</span></label>
+        <label><input type="radio" name="algoUji" value="rekursif"><span>Rekursif saja</span></label>
+      </div>
+      <label class="form-label" for="sizes">Ukuran data yang diuji (maksimal 169000). Tiap ukuran diuji pada tiga kondisi: terbaik (sudah terurut), rata-rata (acak), terburuk (terbalik).</label>
       <div class="d-flex flex-wrap gap-2">
         <input id="sizes" class="form-control flex-grow-1 w-auto" value="1,10,20,50,100,200,500,1000,2000,5000,10000">
         <button id="ukur" type="submit" class="btn btn-utama px-4">Mulai adu</button>
@@ -189,13 +190,14 @@
     <div class="arena panel" aria-live="polite">
       <p id="status" class="redup">Tekan Mulai adu. Tiap ukuran diukur 5 kali, diambil nilai tengahnya.</p>
       <div class="progress" role="progressbar" aria-label="Kemajuan pengukuran"><div id="kemajuan" class="progress-bar"></div></div>
-      <div class="lintasan iter"><span>Iteratif</span><div><i id="lari-iteratif"></i></div><output id="ms-iteratif">-</output></div>
-      <div class="lintasan rek"><span>Rekursif</span><div><i id="lari-rekursif"></i></div><output id="ms-rekursif">-</output></div>
+      <div id="jalurUji-iteratif" class="lintasan iter"><span>Iteratif</span><div><i id="lari-iteratif"></i></div><output id="ms-iteratif">-</output></div>
+      <div id="jalurUji-rekursif" class="lintasan rek"><span>Rekursif</span><div><i id="lari-rekursif"></i></div><output id="ms-rekursif">-</output></div>
       <p id="putusan" class="putusan"></p>
     </div>
 
     <div id="hasilUkur" class="d-none">
-      <div class="panel"><canvas id="garis" role="img" aria-label="Grafik running time"></canvas><p id="catatanTeori" class="redup small mt-2 mb-0"></p></div>
+      <div id="grafikUji" class="row g-3"></div>
+      <p id="catatanTeori" class="redup small mb-3"></p>
       <div class="panel table-responsive"><table class="table table-hover mb-0"><caption class="visually-hidden">Running time per ukuran data</caption><thead id="head"></thead><tbody id="body"></tbody></table></div>
     </div>
   </section>

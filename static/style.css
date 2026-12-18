@@ -163,7 +163,8 @@ i.belum { background: var(--belum); }
 .lintasan output { text-align: right; color: var(--teks); font-variant-numeric: tabular-nums; font-size: .85rem; }
 .putusan { margin: 8px 0 0; font-size: 1.15rem; font-weight: 800; animation: muncul .4s both; }
 .putusan:empty { display: none; }
-#garis { display: block; width: 100%; height: clamp(260px, 44vh, 420px); cursor: crosshair; }
+.garis { display: block; width: 100%; height: clamp(260px, 44vh, 420px); cursor: crosshair; }
+.garis-judul { font-weight: 700; font-size: .95rem; margin: 0 0 6px; }
 #body tr { animation: geserMasuk .35s both; }
 .tip { position: fixed; z-index: 40; max-width: 280px; padding: 8px 12px; background: var(--teks); color: var(--latar); border-radius: 10px; font-size: .8rem; pointer-events: none; white-space: pre-line; box-shadow: 0 8px 20px rgb(0 0 0 / .25); }
 
