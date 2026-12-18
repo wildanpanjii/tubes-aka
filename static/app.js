@@ -265,7 +265,9 @@ async function ukurRentang() {
   ukuranUji = sizes;
   rows = [];
   $("body").innerHTML = "";
-  $("head").innerHTML = "<tr><th>Jumlah data</th><th>Iteratif (ms)</th><th>Banding iteratif</th><th>Rekursif (ms)</th><th>Banding rekursif</th><th>Hasil urut</th></tr>";
+  const rasio = `<th title="Waktu dibagi n·log₂ n, dalam nanodetik. Kalau hampir sama di semua ukuran, waktunya tumbuh sebanding n·log₂ n.">ns ÷ n·log₂ n</th>`;
+  $("head").innerHTML = `<tr><th>Jumlah data</th><th title="Hitungan teoretis merge sort">n·log₂ n</th><th>Iteratif (ms)</th><th>Banding iteratif</th>${rasio}` +
+    `<th>Rekursif (ms)</th><th>Banding rekursif</th>${rasio}<th>Hasil urut</th></tr>`;
   try {
     for (const n of sizes) {
       $("status").textContent = `Mengukur ${n} data (${rows.length + 1} dari ${sizes.length})`;
@@ -277,8 +279,9 @@ async function ukurRentang() {
         $("lari-" + h.algoritma).style.width = (100 * h.ms / maks) + "%";
         $("ms-" + h.algoritma).textContent = h.ms.toFixed(5) + " ms";
       }
-      $("body").insertAdjacentHTML("beforeend", `<tr><th scope="row">${n}</th>` +
-        jawab.hasil.map(h => `<td>${h.ms.toFixed(5)}</td><td>${h.perbandingan}</td>`).join("") +
+      const f = nLogN(n);
+      $("body").insertAdjacentHTML("beforeend", `<tr><th scope="row">${n}</th><td>${f ? Math.round(f) : "-"}</td>` +
+        jawab.hasil.map(h => `<td>${h.ms.toFixed(5)}</td><td>${h.perbandingan}</td><td>${f ? (h.ms * 1e6 / f).toFixed(1) : "-"}</td>`).join("") +
         `<td>${jawab.hasil.every(h => h.benar) ? "Benar" : "Salah"}</td></tr>`);
       $("hasilUkur").classList.remove("d-none");
       gambarGrafik();
@@ -294,10 +297,24 @@ async function ukurRentang() {
   }
 }
 
+// Kompleksitas teoretis merge sort: T(n) = 2T(n/2) + n, yang menghasilkan n·log₂ n.
+const nLogN = n => n > 1 ? n * Math.log2(n) : 0;
+
+// Konstanta c (ms per satuan n·log₂ n) dari kuadrat terkecil terhadap rata-rata kedua algoritma.
+function konstantaTeori() {
+  let ab = 0, bb = 0;
+  for (const r of rows) {
+    const f = nLogN(r.n), t = r.hasil.reduce((s, h) => s + h.ms, 0) / r.hasil.length;
+    ab += t * f; bb += f * f;
+  }
+  return bb ? ab / bb : 0;
+}
+
 const tataGrafik = c => {
   const W = c.clientWidth, H = c.clientHeight, p = { kiri: 58, kanan: 18, atas: 34, bawah: 40 };
   const maxX = Math.max(...ukuranUji);
-  const maxY = Math.max(...rows.flatMap(r => r.hasil.map(h => h.ms))) || 1;
+  const c0 = konstantaTeori();
+  const maxY = Math.max(...rows.flatMap(r => [...r.hasil.map(h => h.ms), c0 * nLogN(r.n)])) || 1;
   return { W, H, p, maxY, X: n => p.kiri + (n / maxX) * (W - p.kiri - p.kanan), Y: v => H - p.bawah - (v / maxY) * (H - p.atas - p.bawah) };
 };
 
@@ -328,6 +345,20 @@ function gambarGrafik(sorot = -1) {
   if (sorot >= 0) {
     g.strokeStyle = warna("redup");
     g.beginPath(); g.moveTo(X(rows[sorot].n), p.atas); g.lineTo(X(rows[sorot].n), H - p.bawah); g.stroke();
+  }
+  const cTeori = konstantaTeori();
+  if (cTeori) {
+    g.strokeStyle = g.fillStyle = warna("teks");
+    g.lineWidth = 2;
+    g.setLineDash([2, 5]);
+    g.beginPath();
+    rows.forEach((r, j) => g[j ? "lineTo" : "moveTo"](X(r.n), Y(cTeori * nLogN(r.n))));
+    g.stroke();
+    g.setLineDash([]);
+    g.fillRect(p.kiri + 240, 5, 10, 10);
+    g.fillText("Teori n·log₂ n", p.kiri + 256, 14);
+    $("catatanTeori").textContent = `Garis titik-titik = c · n · log₂ n, dengan c = ${(cTeori * 1e6).toFixed(2)} ns yang dihitung dari datamu. ` +
+      "Makin dekat titik hasil ukur ke garis itu, makin cocok dengan O(n log n). Dasarnya T(n) = 2T(n/2) + n.";
   }
   rows[0].hasil.forEach(({ algoritma }, i) => {
     const w = warna(algoritma === "iteratif" ? "iter" : "rek");
@@ -440,7 +471,8 @@ $("garis").onpointermove = e => {
   const { X } = tataGrafik($("garis")), x = e.offsetX;
   const i = rows.reduce((best, r, j) => Math.abs(X(r.n) - x) < Math.abs(X(rows[best].n) - x) ? j : best, 0);
   gambarGrafik(i);
-  tip(`n = ${rows[i].n}\n` + rows[i].hasil.map(h => `${NAMA[h.algoritma]}: ${h.ms.toFixed(5)} ms`).join("\n"), e.clientX, e.clientY);
+  tip(`n = ${rows[i].n}\n` + rows[i].hasil.map(h => `${NAMA[h.algoritma]}: ${h.ms.toFixed(5)} ms`).join("\n") +
+    `\nTeori n·log₂ n: ${(konstantaTeori() * nLogN(rows[i].n)).toFixed(5)} ms`, e.clientX, e.clientY);
 };
 $("garis").onpointerleave = () => { gambarGrafik(); tip(""); };
 
