@@ -33,7 +33,12 @@
     <h1 id="judulData">Berita apa yang mau diurutkan?</h1>
     <div class="row g-4">
       <div class="col-lg-7">
-        <p class="redup small mb-0">Data: gabungan 91.017 judul berita (Kaggle) dan 78.518 judul buku (Project Gutenberg), diambil acak dari keduanya.</p>
+        <fieldset class="kartu-pilih tiga">
+          <legend class="visually-hidden">Sumber data</legend>
+          <label><input type="radio" name="sumber" value="kaggle" checked><span><strong>Berita</strong><small>91.017 judul, Kaggle</small></span></label>
+          <label><input type="radio" name="sumber" value="gutenberg"><span><strong>Buku</strong><small>78.518 judul, Gutenberg</small></span></label>
+          <label><input type="radio" name="sumber" value="gabungan"><span><strong>Gabungan</strong><small>169.535 judul, keduanya</small></span></label>
+        </fieldset>
 
         <h2>Urutkan menurut</h2>
         <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -176,7 +181,7 @@
         <label><input type="radio" name="algoUji" value="iteratif"><span>Iteratif saja</span></label>
         <label><input type="radio" name="algoUji" value="rekursif"><span>Rekursif saja</span></label>
       </div>
-      <label class="form-label" for="sizes">Ukuran data yang diuji (maksimal 169000). Tiap ukuran diuji pada tiga kondisi: terbaik (sudah terurut), rata-rata (acak), terburuk (terbalik).</label>
+      <label class="form-label" for="sizes">Ukuran data yang diuji (maksimal 91000 untuk berita, 78000 untuk buku, 169000 untuk gabungan). Tiap ukuran diuji pada tiga kondisi: terbaik (sudah terurut), rata-rata (acak), terburuk (terbalik).</label>
       <div class="d-flex flex-wrap gap-2">
         <input id="sizes" class="form-control flex-grow-1 w-auto" value="1,10,20,50,100,200,500,1000,2000,5000,10000">
         <button id="ukur" type="submit" class="btn btn-utama px-4">Mulai adu</button>

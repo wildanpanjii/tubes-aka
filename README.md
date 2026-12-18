@@ -30,7 +30,7 @@ Dua dataset, keduanya tidak disertakan di repo ini. Unduh lalu taruh di folder `
 | [Indonesian News Title Dataset](https://www.kaggle.com/datasets/ibamibrahim/indonesian-news-title) (Kaggle, perlu login, ekstrak zip-nya) | `data/indonesian-news-title.csv` | 91.017 judul berita |
 | [Katalog Project Gutenberg](https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv) | `data/pg_catalog.csv` | 78.518 judul buku |
 
-Katalog Gutenberg diperbarui berkala, jadi jumlahnya bisa berubah. Kedua dataset digabung jadi satu sumber (sekitar 169.500 judul), dan sampel acak diambil dari gabungan itu.
+Katalog Gutenberg diperbarui berkala, jadi jumlahnya bisa berubah. Layar Data menawarkan tiga sumber: Berita, Buku, atau Gabungan keduanya (sekitar 169.500 judul). Sampel acak diambil dari sumber yang dipilih.
 
 ## Cara Menjalankan
 
@@ -43,9 +43,9 @@ Buka http://localhost:8765 (port bisa diganti lewat variabel `PORT`). Bootstrap 
 ## Cara Pakai
 Ada empat layar. Perubahan pengaturan langsung diterapkan.
 
-1. **Data**: pilih urutan (tanggal terbit, judul A–Z, atau kata kunci), kondisi awal, dan jumlah data (4 sampai 200).
+1. **Data**: pilih sumber (Berita, Buku, atau Gabungan), urutan (tanggal terbit, judul A–Z, atau kata kunci), kondisi awal, dan jumlah data (4 sampai 200).
 2. **Proses**: pilih keduanya, iteratif, atau rekursif, lalu putar. Klik kotak di peta penggabungan untuk melompat ke langkah itu. Panah kiri/kanan dan spasi juga bisa.
-3. **Adu waktu**: pilih **Adu keduanya**, **Iteratif saja**, atau **Rekursif saja**, isi daftar ukuran (sampai 169.000), lalu klik **Mulai adu**. Tiap ukuran diuji pada tiga kondisi: terbaik (sudah terurut), rata-rata (acak), dan terburuk (terbalik). Adu keduanya menggambar tiga grafik (satu per kondisi, iteratif lawan rekursif); satu algoritma menggambar satu grafik dengan tiga garis. Catatan: untuk Merge Sort data terbalik bukan kasus terburuk teoretis dan semuanya tetap Θ(n log n), jadi ketiga garis berdekatan.
+3. **Adu waktu**: pilih **Adu keduanya**, **Iteratif saja**, atau **Rekursif saja**, isi daftar ukuran (sampai 91.000 untuk berita, 78.000 untuk buku, 169.000 untuk gabungan), lalu klik **Mulai adu**. Tiap ukuran diuji pada tiga kondisi: terbaik (sudah terurut), rata-rata (acak), dan terburuk (terbalik). Adu keduanya menggambar tiga grafik (satu per kondisi, iteratif lawan rekursif); satu algoritma menggambar satu grafik dengan tiga garis. Catatan: untuk Merge Sort data terbalik bukan kasus terburuk teoretis dan semuanya tetap Θ(n log n), jadi ketiga garis berdekatan.
 4. **Hasil**: daftar terurut, bisa disaring dan dibandingkan sebelum/sesudah diurutkan.
 
 ## Lokasi Algoritma (`sort.go`)

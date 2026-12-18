@@ -75,7 +75,7 @@ function buka() {
 async function muat() {
   berhenti();
   const nomor = ++permintaan;
-  const key = pilih("key"), cari = $("cari").value, sumber = "gabungan";
+  const key = pilih("key"), cari = $("cari").value, sumber = pilih("sumber");
   try {
     const data = await minta("/api/data?" + new URLSearchParams(
       { n: $("n").value, seed: 1, sumber, key, kondisi: pilih("kondisi"), cari }));
@@ -140,7 +140,7 @@ function pratinjau() {
   $("ringkasData").textContent = `${n} judul`;
   $("cuplikan").innerHTML = sim.data.slice(0, 5).map((b, i) =>
     `<li style="animation-delay:${i * 50}ms"><b>${label(b)}</b><span title="${aman(b.judul)}">${aman(b.judul)}</span></li>`).join("");
-  $("chipData").textContent = `Berita + buku, ` +
+  $("chipData").textContent = `${{ kaggle: "Berita", gutenberg: "Buku", gabungan: "Berita + buku" }[pilih("sumber")]}, ` +
     `${pilih("kondisi")}, urut ${sim.key === "tanggal" ? "tanggal" : sim.key === "judul" ? "judul A–Z" : `kata "${$("cari").value}"`}. Ubah`;
 }
 
@@ -282,7 +282,7 @@ async function ukurRentang() {
   const sizes = [...new Set($("sizes").value.split(",").map(s => parseInt(s, 10)).filter(n => n >= 1))].sort((a, b) => a - b);
   if (!sizes.length) { $("status").textContent = "Isi minimal satu ukuran, misalnya 1000."; return; }
   const pilihan = pilih("algoUji"), algoUji = pilihan === "both" ? ALGO : [pilihan];
-  const umum = { sumber: "gabungan", algo: pilihan, key: pilih("key"), cari: $("cari").value };
+  const umum = { sumber: pilih("sumber"), algo: pilihan, key: pilih("key"), cari: $("cari").value };
   $("ukur").disabled = true;
   $("putusan").textContent = "";
   for (const a of ALGO) $("jalurUji-" + a).classList.toggle("d-none", !algoUji.includes(a));
@@ -493,7 +493,8 @@ const muatNanti = () => { clearTimeout(tunda); tunda = setTimeout(muat, 120); };
 
 addEventListener("change", e => {
   const nama = e.target.name || e.target.id;
-  if (["key", "cari", "kondisi"].includes(nama)) { aturForm(); muat(); }
+  if (nama === "sumber") $("cari").value = pilih("sumber") === "gutenberg" ? "history" : "corona"; // kata yang ada di datasetnya
+  if (["sumber", "key", "cari", "kondisi"].includes(nama)) { aturForm(); muat(); }
   if (nama === "algo") aturAlgo();
   if (nama === "rinci" && sim) rincian();
   if (nama === "urut") gambarHasil();
