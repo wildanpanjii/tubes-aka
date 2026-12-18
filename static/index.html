@@ -33,17 +33,11 @@
     <h1 id="judulData">Berita apa yang mau diurutkan?</h1>
     <div class="row g-4">
       <div class="col-lg-7">
-        <fieldset class="kartu-pilih tiga">
+        <fieldset class="kartu-pilih tiga dua">
           <legend class="visually-hidden">Sumber data</legend>
           <label><input type="radio" name="sumber" value="kaggle" checked><span><strong>Berita Indonesia</strong><small>91.017 judul, Kaggle</small></span></label>
           <label><input type="radio" name="sumber" value="gutenberg"><span><strong>Judul buku</strong><small>Project Gutenberg</small></span></label>
-          <label><input type="radio" name="sumber" value="ketik"><span><strong>Ketik sendiri</strong><small>2 sampai 200 nilai</small></span></label>
         </fieldset>
-
-        <div id="boxKetik" class="d-none mt-3">
-          <label class="form-label" for="teks">Tanggal (YYYY-MM-DD) atau judul, pisahkan dengan koma</label>
-          <textarea id="teks" class="form-control" rows="3">2024-03-05, 2021-07-19, 2023-01-02, 2020-11-30, 2022-08-17, 2019-05-09, 2025-02-14, 2021-12-01</textarea>
-        </div>
 
         <h2>Urutkan menurut</h2>
         <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -54,7 +48,7 @@
           <input id="cari" class="form-control w-auto d-none" value="corona" aria-label="Kata kunci">
         </div>
 
-        <div class="perlu-dataset">
+        <div>
           <h2>Kondisi awal data</h2>
           <fieldset class="kartu-pilih tiga">
             <legend class="visually-hidden">Kondisi awal data</legend>

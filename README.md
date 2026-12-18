@@ -43,7 +43,7 @@ Buka http://localhost:8765 (port bisa diganti lewat variabel `PORT`). Bootstrap 
 ## Cara Pakai
 Ada empat layar. Perubahan pengaturan langsung diterapkan.
 
-1. **Data**: pilih sumber (dataset atau ketik sendiri), urutan (tanggal terbit atau kata kunci), kondisi awal, dan jumlah data (4 sampai 200).
+1. **Data**: pilih sumber (berita atau judul buku), urutan (tanggal terbit atau kata kunci), kondisi awal, dan jumlah data (4 sampai 200).
 2. **Proses**: pilih keduanya, iteratif, atau rekursif, lalu putar. Klik kotak di peta penggabungan untuk melompat ke langkah itu. Panah kiri/kanan dan spasi juga bisa.
 3. **Adu waktu**: isi daftar ukuran, klik **Mulai adu** untuk grafik dan tabel running time.
 4. **Hasil**: daftar terurut, bisa disaring dan dibandingkan sebelum/sesudah diurutkan.

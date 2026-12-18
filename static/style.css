@@ -62,6 +62,7 @@ main { padding-top: 28px; padding-bottom: 40px; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 .kartu-pilih input, .pil input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .tiga { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.tiga.dua { grid-template-columns: repeat(2, 1fr); }
 .kartu-pilih label { cursor: pointer; }
 .kartu-pilih span { display: block; height: 100%; padding: 14px; background: var(--muka); border: 2px solid var(--garis); border-radius: 16px; transition: transform .2s cubic-bezier(.3,1.5,.5,1), border-color .2s, background-color .2s; }
 .kartu-pilih small { display: block; color: var(--redup); font-size: .78rem; }
@@ -180,7 +181,7 @@ i.belum { background: var(--belum); }
   .langkah-nav { position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 30; justify-content: space-between; border-radius: 20px; }
   .langkah-nav a { flex: 1; flex-direction: column; gap: 2px; justify-content: center; min-height: 52px; padding: 0 4px; font-size: .72rem; }
   #penanda { border-radius: 16px; }
-  .tiga { grid-template-columns: 1fr; }
+  .tiga, .tiga.dua { grid-template-columns: 1fr; }
   .pratinjau { position: static; }
   .dok { bottom: 82px; flex-wrap: wrap; justify-content: center; gap: 4px; margin-top: 12px; border-radius: 18px; padding: 2px 8px 4px; }
   .dok .btn-ikon { height: 38px; }

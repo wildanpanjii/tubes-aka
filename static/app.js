@@ -71,24 +71,13 @@ function buka() {
 }
 
 // ---------- Data ----------
-function dataDariInput() {
-  const isi = $("teks").value.split(",").map(s => s.trim()).filter(Boolean);
-  if (isi.length < 2 || isi.length > 200) throw new Error("Ketik 2 sampai 200 nilai, pisahkan dengan koma.");
-  return isi.map((s, i) => {
-    if (pilih("key") === "kata") return { judul: s };
-    const waktu = /^\d{4}-\d{2}-\d{2}$/.test(s) ? Date.parse(s) : NaN;
-    if (isNaN(waktu)) throw new Error(`"${s}" bukan tanggal. Tulis seperti 2024-03-05.`);
-    return { judul: `Berita #${i + 1}`, tanggal: waktu / 1000 };
-  });
-}
-
 // Dipanggil setiap pengaturan berubah, jadi tidak perlu tombol "mulai".
 async function muat() {
   berhenti();
   const nomor = ++permintaan;
   const key = pilih("key"), cari = $("cari").value, sumber = pilih("sumber");
   try {
-    const data = sumber === "ketik" ? dataDariInput() : await minta("/api/data?" + new URLSearchParams(
+    const data = await minta("/api/data?" + new URLSearchParams(
       { n: $("n").value, seed: 1, sumber, key, kondisi: pilih("kondisi"), cari }));
     const jawab = await minta("/api/simulasi", { method: "POST", body: JSON.stringify({ key, cari, data }) });
     if (nomor !== permintaan) return;
@@ -149,7 +138,7 @@ function pratinjau() {
   $("ringkasData").textContent = `${n} judul`;
   $("cuplikan").innerHTML = sim.data.slice(0, 5).map((b, i) =>
     `<li style="animation-delay:${i * 50}ms"><b>${label(b)}</b><span title="${aman(b.judul)}">${aman(b.judul)}</span></li>`).join("");
-  $("chipData").textContent = `${{ kaggle: "Berita Indonesia", gutenberg: "Judul buku", ketik: "Data ketikan (adu waktu memakai dataset berita)" }[pilih("sumber")]}, ` +
+  $("chipData").textContent = `${{ kaggle: "Berita Indonesia", gutenberg: "Judul buku" }[pilih("sumber")]}, ` +
     `${pilih("kondisi")}, urut ${sim.key === "tanggal" ? "tanggal" : `kata "${$("cari").value}"`}. Ubah`;
 }
 
@@ -268,7 +257,7 @@ async function ukurRentang() {
   const sizes = $("sizes").value.split(",").map(s => parseInt(s, 10)).filter(n => n >= 1);
   if (!sizes.length) { $("status").textContent = "Isi minimal satu ukuran, misalnya 1000."; return; }
   const umum = {
-    sumber: pilih("sumber") === "ketik" ? "kaggle" : pilih("sumber"),
+    sumber: pilih("sumber"),
     algo: "both", key: pilih("key"), kondisi: pilih("kondisi"), cari: $("cari").value,
   };
   $("ukur").disabled = true;
@@ -396,9 +385,6 @@ function ringkasan() {
 
 // ---------- Event ----------
 function aturForm() {
-  const ketik = pilih("sumber") === "ketik";
-  $("boxKetik").classList.toggle("d-none", !ketik);
-  for (const el of $$(".perlu-dataset")) el.classList.toggle("d-none", ketik);
   $("cari").classList.toggle("d-none", pilih("key") !== "kata");
   $("nVal").textContent = $("n").value;
 }
@@ -417,7 +403,7 @@ const muatNanti = () => { clearTimeout(tunda); tunda = setTimeout(muat, 120); };
 addEventListener("change", e => {
   const nama = e.target.name || e.target.id;
   if (nama === "sumber") $("cari").value = pilih("sumber") === "gutenberg" ? "history" : "corona"; // kata yang ada di datasetnya
-  if (["sumber", "key", "cari", "kondisi", "teks"].includes(nama)) { aturForm(); muat(); }
+  if (["sumber", "key", "cari", "kondisi"].includes(nama)) { aturForm(); muat(); }
   if (nama === "algo") aturAlgo();
   if (nama === "rinci" && sim) rincian();
   if (nama === "urut") gambarHasil();
