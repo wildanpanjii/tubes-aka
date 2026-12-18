@@ -43,17 +43,17 @@ Buka http://localhost:8765 (port bisa diganti lewat variabel `PORT`). Bootstrap 
 ## Cara Pakai
 Ada empat layar. Perubahan pengaturan langsung diterapkan.
 
-1. **Data**: pilih sumber (berita atau judul buku), urutan (tanggal terbit atau kata kunci), kondisi awal, dan jumlah data (4 sampai 200).
+1. **Data**: pilih sumber (berita atau judul buku), urutan (tanggal terbit, judul A–Z, atau kata kunci), kondisi awal, dan jumlah data (4 sampai 200).
 2. **Proses**: pilih keduanya, iteratif, atau rekursif, lalu putar. Klik kotak di peta penggabungan untuk melompat ke langkah itu. Panah kiri/kanan dan spasi juga bisa.
 3. **Adu waktu**: isi daftar ukuran, klik **Mulai adu** untuk grafik dan tabel running time.
 4. **Hasil**: daftar terurut, bisa disaring dan dibandingkan sebelum/sesudah diurutkan.
 
 ## Lokasi Algoritma (`sort.go`)
 
-### Penggabungan: `merge`, baris 21–36
+### Penggabungan: `merge`, baris 21–38
 Dipakai kedua versi. Membandingkan elemen terdepan bagian kiri dan kanan, menyalin yang lebih kecil ke buffer, lalu menyalin hasilnya kembali. Jika sama, elemen kiri didahulukan (stabil).
 
-### Rekursif: `mergeSortRekursif` dan `rekursif`, baris 39–55
+### Rekursif: `mergeSortRekursif` dan `rekursif`, baris 40–57
 
     MergeSortRekursif(A)
         jika panjang(A) <= 1 maka kembali        // basis
@@ -64,7 +64,7 @@ Dipakai kedua versi. Membandingkan elemen terdepan bagian kiri dan kanan, menyal
 
 T(n) = 2T(n/2) + cn = Θ(n log n). Memori: buffer O(n) dan call stack O(log n).
 
-### Iteratif: `mergeSortIteratif`, baris 58–72
+### Iteratif: `mergeSortIteratif`, baris 59–74
 
     MergeSortIteratif(A, n)
         w <- 1

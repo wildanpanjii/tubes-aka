@@ -86,11 +86,12 @@ func buatData(nama string, n int, seed uint64) []Berita {
 	return data
 }
 
-// beriSkor mengisi relevansi: berapa kali kata kunci muncul di judul.
+// beriSkor mengisi relevansi (berapa kali kata kunci muncul di judul) dan judulKecil untuk urutan abjad.
 func beriSkor(data []Berita, cari string) {
 	cari = strings.ToLower(strings.TrimSpace(cari))
 	for i := range data {
 		data[i].Skor = 0
+		data[i].judulKecil = strings.ToLower(data[i].Judul)
 		if cari != "" {
 			data[i].Skor = strings.Count(strings.ToLower(data[i].Judul), cari)
 		}

@@ -18,7 +18,7 @@ let rows = [];           // hasil adu waktu
 
 const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const tgl = b => b.tanggal ? new Date(b.tanggal * 1000).toISOString().slice(0, 10) : "";
-const label = b => sim.key === "tanggal" ? tgl(b) : `skor ${b.skor}`;
+const label = b => sim.key === "tanggal" ? tgl(b) : sim.key === "judul" ? (b.judul[0] || "").toUpperCase() : `skor ${b.skor}`;
 const kunci = b => sim.key === "tanggal" ? b.tanggal : b.skor;
 
 async function minta(url, opsi) {
@@ -84,9 +84,9 @@ async function muat() {
     sim = { ...jawab, data: jawab.data || data, key, keadaan: {} };
     for (const a of ALGO) sim.keadaan[a] = susunKeadaan(sim[a], sim.data.length);
     const n = sim.data.length;
-    if (key === "kata") {
-      // Skor relevansi hampir selalu 0 atau 1, sehingga grafiknya hanya dua tingkat.
-      // Tinggi batang memakai urutan akhir agar perpindahan tiap judul terlihat.
+    if (key !== "tanggal") {
+      // Skor relevansi hampir selalu 0 atau 1, dan judul bukan angka, sehingga tinggi batang
+      // memakai urutan akhir agar perpindahan tiap judul terlihat.
       sim.tinggi = [];
       sim.keadaan.iteratif.at(-1).urutan.forEach((id, pos) => sim.tinggi[id] = 100 * (n - pos) / n);
     } else {
@@ -96,7 +96,9 @@ async function muat() {
     $("legendaCocok").classList.toggle("d-none", key !== "kata");
     $("artiTinggi").textContent = key === "kata"
       ? "Tinggi batang = urutan akhir: makin tinggi, makin ke depan. Judul dengan skor sama tetap berurutan seperti semula."
-      : "Tinggi batang = tanggal terbit: makin tinggi, makin baru.";
+      : key === "judul"
+        ? "Tinggi batang = urutan akhir: makin tinggi, makin awal dalam abjad (A paling tinggi). Huruf besar dan kecil dianggap sama."
+        : "Tinggi batang = tanggal terbit: makin tinggi, makin baru.";
     sim.total = Math.max(...ALGO.map(a => sim[a].langkah.length));
     tampilPesan("");
     $("geser").max = sim.total;
@@ -139,7 +141,7 @@ function pratinjau() {
   $("cuplikan").innerHTML = sim.data.slice(0, 5).map((b, i) =>
     `<li style="animation-delay:${i * 50}ms"><b>${label(b)}</b><span title="${aman(b.judul)}">${aman(b.judul)}</span></li>`).join("");
   $("chipData").textContent = `${{ kaggle: "Berita Indonesia", gutenberg: "Judul buku" }[pilih("sumber")]}, ` +
-    `${pilih("kondisi")}, urut ${sim.key === "tanggal" ? "tanggal" : `kata "${$("cari").value}"`}. Ubah`;
+    `${pilih("kondisi")}, urut ${sim.key === "tanggal" ? "tanggal" : sim.key === "judul" ? "judul A–Z" : `kata "${$("cari").value}"`}. Ubah`;
 }
 
 // ---------- Proses ----------

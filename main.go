@@ -21,7 +21,8 @@ var static embed.FS
 
 var pembanding = map[string]Pembanding{
 	"tanggal": func(a, b Berita) int { return cmp.Compare(a.Tanggal, b.Tanggal) },
-	"kata":    func(a, b Berita) int { return cmp.Compare(b.Skor, a.Skor) }, // paling relevan dulu
+	"kata":    func(a, b Berita) int { return cmp.Compare(b.Skor, a.Skor) },             // paling relevan dulu
+	"judul":   func(a, b Berita) int { return cmp.Compare(a.judulKecil, b.judulKecil) }, // abjad A-Z
 }
 
 var algoritma = map[string]func([]Berita, Pembanding, Catat){
