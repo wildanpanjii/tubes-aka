@@ -1,10 +1,9 @@
-## Kelompok - ? 
-# Anggota:
-    - Wildan Panji pranowo 1030125..
-    - Muhammad Zikri Fachrezi 103012500040
-
 # TUBES_AKA
-Menghitung frekuensi kemunculan suatu istilah/tokoh dalam kumpulan artikel berita pada Indonesian News Title Dataset.
+Tugas Besar Analisis Kompleksitas Algoritma, kelas IF-49-12.
+
+## Anggota
+- Wildan Panji Maulana, 103012500060
+- Muhammad Zikri Fachrezi, 103012500040
 
 ## Merge Sort: Iteratif vs Rekursif
 
