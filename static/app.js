@@ -476,7 +476,6 @@ function ringkasan() {
 
 // ---------- Event ----------
 function aturForm() {
-  $$('input[name="sumberUji"]').forEach(r => r.checked = r.value === pilih("sumber"));   // dua pilihan sumber selalu sama
   $("cari").classList.toggle("d-none", pilih("key") !== "kata");
   $("nVal").textContent = $("n").value;
 }
@@ -494,7 +493,6 @@ const muatNanti = () => { clearTimeout(tunda); tunda = setTimeout(muat, 120); };
 
 addEventListener("change", e => {
   const nama = e.target.name || e.target.id;
-  if (nama === "sumberUji") { document.querySelector(`input[name="sumber"][value="${e.target.value}"]`).click(); return; }
   if (nama === "sumber") $("cari").value = pilih("sumber") === "gutenberg" ? "history" : "corona"; // kata yang ada di datasetnya
   if (["sumber", "key", "cari", "kondisi"].includes(nama)) { aturForm(); muat(); }
   if (nama === "algo") aturAlgo();
