@@ -62,6 +62,7 @@ type hasil struct {
 	Ms        float64 `json:"ms"`
 	Benar     bool    `json:"benar"`
 	Banding   int     `json:"perbandingan"`
+	Rasio     float64 `json:"rasio"` // nanodetik per satuan n·log₂ n, 0 jika n = 1
 }
 
 // Satu pengukuran pada satu waktu, agar permintaan tidak saling mengganggu.
@@ -90,15 +91,21 @@ func run(w http.ResponseWriter, r *http.Request) {
 	acuan := slices.Clone(data)
 	slices.SortStableFunc(acuan, c)
 
+	f := nLogN(n)
 	var daftar []hasil
 	for _, x := range nama {
 		ms, terurut := ukur(algoritma[x], data, c)
 		banding := 0
 		algoritma[x](slices.Clone(data), hitung(c, &banding), nil) // di luar waktu ukur
-		daftar = append(daftar, hasil{x, ms, slices.Equal(terurut, acuan), banding})
+		rasio := 0.0
+		if f > 0 {
+			rasio = ms * 1e6 / f
+		}
+		daftar = append(daftar, hasil{x, ms, slices.Equal(terurut, acuan), banding, rasio})
 	}
 
-	kirim(w, map[string]any{"hasil": daftar})
+	pemenang, selisih := tercepat(daftar)
+	kirim(w, map[string]any{"hasil": daftar, "nlogn": f, "pemenang": pemenang, "selisih": selisih})
 }
 
 // susun menata data sesuai kondisi: acak (biarkan), terurut, atau terbalik.
@@ -151,6 +158,8 @@ func main() {
 	http.HandleFunc("/api/run", run)
 	http.HandleFunc("/api/data", dataBerita)
 	http.HandleFunc("/api/simulasi", simulasi)
+	http.HandleFunc("/api/ukuran", ukuran)
+	http.HandleFunc("/api/teori", teori)
 	port := cmp.Or(os.Getenv("PORT"), "8765")
 	log.Println("Buka http://localhost:" + port)
 	log.Fatal(http.ListenAndServe("127.0.0.1:"+port, nil))

@@ -16,6 +16,7 @@ Website perbandingan efisiensi Merge Sort iteratif (bottom-up) dan rekursif (top
 | `sort.go` | `merge` dan kedua versi Merge Sort |
 | `data.go` | membaca dataset, mengambil sampel, menghitung relevansi |
 | `main.go` | data berita, pengukuran waktu, server |
+| `analisis.go` | garis teori n log n, algoritma tercepat, tinggi batang, daftar ukuran uji |
 | `simulasi.go` | pencatatan langkah untuk animasi |
 | `static/index.html`, `style.css` | isi halaman dan tampilan |
 | `static/app.js` | visualisasi data: animasi, tabel, grafik |
