@@ -95,7 +95,7 @@ func run(w http.ResponseWriter, r *http.Request) {
 		daftar = append(daftar, hasil{x, ms, slices.Equal(terurut, acuan), banding})
 	}
 
-	kirim(w, map[string]any{"hasil": daftar, "contoh": acuan[:min(3, n)]})
+	kirim(w, map[string]any{"hasil": daftar})
 }
 
 // susun menata data sesuai kondisi: acak (biarkan), terurut, atau terbalik.
