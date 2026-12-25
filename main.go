@@ -25,6 +25,9 @@ var pembanding = map[string]Pembanding{
 	"judul":   func(a, b Berita) int { return cmp.Compare(a.judulKecil, b.judulKecil) }, // abjad A-Z
 }
 
+// gabungan = berita Kaggle + katalog Gutenberg dijadikan satu sumber.
+const gabungan = "gabungan"
+
 var algoritma = map[string]func([]Berita, Pembanding, Catat){
 	"iteratif": mergeSortIteratif,
 	"rekursif": mergeSortRekursif,
@@ -64,7 +67,7 @@ type hasil struct {
 // Satu pengukuran pada satu waktu, agar permintaan tidak saling mengganggu.
 var kunciUkur sync.Mutex
 
-// GET /api/run?n=1000&algo=both&key=tanggal&kondisi=acak&cari=corona&sumber=kaggle
+// GET /api/run?n=1000&algo=both&key=tanggal&kondisi=acak&cari=corona&sumber=gabungan
 func run(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	n, err := strconv.Atoi(q.Get("n"))
@@ -138,6 +141,8 @@ func main() {
 		semua[nama] = isi
 		log.Printf("%s: %d judul dimuat", nama, len(isi))
 	}
+	semua[gabungan] = slices.Concat(semua["kaggle"], semua["gutenberg"])
+	log.Printf("%s: %d judul", gabungan, len(semua[gabungan]))
 	halaman, err := fs.Sub(static, "static")
 	if err != nil {
 		log.Fatal(err)
