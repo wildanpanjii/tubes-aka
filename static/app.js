@@ -19,7 +19,6 @@ let rows = [];           // hasil adu waktu
 const aman = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const tgl = b => b.tanggal ? new Date(b.tanggal * 1000).toISOString().slice(0, 10) : "";
 const label = b => sim.key === "tanggal" ? tgl(b) : sim.key === "judul" ? (b.judul[0] || "").toUpperCase() : `skor ${b.skor}`;
-const kunci = b => sim.key === "tanggal" ? b.tanggal : b.skor;
 
 async function minta(url, opsi) {
   const res = await fetch(url, opsi);
@@ -83,16 +82,6 @@ async function muat() {
     if (nomor !== permintaan) return;
     sim = { ...jawab, data: jawab.data || data, key, keadaan: {} };
     for (const a of ALGO) sim.keadaan[a] = susunKeadaan(sim[a], sim.data.length);
-    const n = sim.data.length;
-    if (key !== "tanggal") {
-      // Skor relevansi hampir selalu 0 atau 1, dan judul bukan angka, sehingga tinggi batang
-      // memakai urutan akhir agar perpindahan tiap judul terlihat.
-      sim.tinggi = [];
-      sim.keadaan.iteratif.at(-1).urutan.forEach((id, pos) => sim.tinggi[id] = 100 * (n - pos) / n);
-    } else {
-      const unik = [...new Set(sim.data.map(kunci))].sort((x, y) => x - y);
-      sim.tinggi = sim.data.map(b => 100 * (unik.indexOf(kunci(b)) + 1) / unik.length);
-    }
     $("legendaCocok").classList.toggle("d-none", key !== "kata");
     $("artiTinggi").textContent = key === "kata"
       ? "Tinggi batang = urutan akhir: makin tinggi, makin ke depan. Judul dengan skor sama tetap berurutan seperti semula."
@@ -261,55 +250,56 @@ const KONDISI = [
   { id: "acak", nama: "Kasus rata-rata (data acak)", pendek: "Rata-rata", warna: "utama" },
   { id: "terbalik", nama: "Kasus terburuk (data terbalik)", pendek: "Terburuk", warna: "kiri" },
 ];
-let panelUji = [];       // satu grafik per panel: { judul, seri: [{ nama, warna, putus, ambil(r) }] }
+let panelUji = [];       // satu grafik per panel: { judul, seri: [{ nama, warna, putus, kond, ambil(r) }], ada: baris lengkap, teori: ms per baris }
 
-const nilaiMs = (r, kond, algo) => r.kondisi[kond].find(h => h.algoritma === algo).ms;
+const nilaiMs = (r, kond, algo) => r.kondisi[kond].hasil.find(h => h.algoritma === algo).ms;
 
 function susunPanel(algoUji) {
   if (algoUji.length === 2)
     return KONDISI.map(k => ({
-      judul: k.nama,
-      seri: algoUji.map((a, i) => ({ nama: NAMA[a], warna: a === "iteratif" ? "iter" : "rek", putus: i === 1, ambil: r => nilaiMs(r, k.id, a) })),
+      judul: k.nama, ada: [], teori: [],
+      seri: algoUji.map((a, i) => ({ nama: NAMA[a], warna: a === "iteratif" ? "iter" : "rek", putus: i === 1, kond: k.id, ambil: r => nilaiMs(r, k.id, a) })),
     }));
   const a = algoUji[0];
   return [{
-    judul: `${NAMA[a]}: terbaik, rata-rata, dan terburuk`,
-    seri: KONDISI.map((k, i) => ({ nama: k.pendek, warna: k.warna, putus: i === 2, ambil: r => nilaiMs(r, k.id, a) })),
+    judul: `${NAMA[a]}: terbaik, rata-rata, dan terburuk`, ada: [], teori: [],
+    seri: KONDISI.map((k, i) => ({ nama: k.pendek, warna: k.warna, putus: i === 2, kond: k.id, ambil: r => nilaiMs(r, k.id, a) })),
   }];
 }
 
 async function ukurRentang() {
-  const sizes = [...new Set($("sizes").value.split(",").map(s => parseInt(s, 10)).filter(n => n >= 1))].sort((a, b) => a - b);
-  if (!sizes.length) { $("status").textContent = "Isi minimal satu ukuran, misalnya 1000."; return; }
-  const pilihan = pilih("algoUji"), algoUji = pilihan === "both" ? ALGO : [pilihan];
-  const umum = { sumber: pilih("sumber"), algo: pilihan, key: pilih("key"), cari: $("cari").value };
   $("ukur").disabled = true;
-  $("putusan").textContent = "";
-  for (const a of ALGO) $("jalurUji-" + a).classList.toggle("d-none", !algoUji.includes(a));
-  ukuranUji = sizes;
-  rows = [];
-  panelUji = susunPanel(algoUji);
-  $("grafikUji").innerHTML = panelUji.map((p, i) =>
-    `<div class="${panelUji.length > 1 ? "col-12 col-xl-4" : "col-12"}"><div class="panel h-100"><h2 class="garis-judul">${p.judul}</h2>` +
-    `<canvas class="garis" data-i="${i}" role="img" aria-label="Grafik running time: ${p.judul}"></canvas></div></div>`).join("");
-  for (const c of $$("#grafikUji canvas")) {
-    c.onpointermove = e => sorotGrafik(c, e);
-    c.onpointerleave = () => { gambarSemua(); tip(""); };
-  }
-  $("body").innerHTML = "";
-  const rasio = `<th title="Waktu dibagi n·log₂ n, dalam nanodetik. Kalau hampir sama di semua ukuran, waktunya tumbuh sebanding n·log₂ n.">ns ÷ n·log₂ n</th>`;
-  $("head").innerHTML = `<tr><th>Jumlah data</th><th>Kondisi</th><th title="Hitungan teoretis merge sort">n·log₂ n</th>` +
-    algoUji.map(a => `<th>${NAMA[a]} (ms)</th><th>Banding ${a}</th>${rasio}`).join("") + `<th>Hasil urut</th></tr>`;
-  const total = sizes.length * KONDISI.length;
-  let selesai = 0;
   try {
+    const sizes = await minta("/api/ukuran?" + new URLSearchParams({ daftar: $("sizes").value }));
+    if (!sizes.length) { $("status").textContent = "Isi minimal satu ukuran, misalnya 1000."; return; }
+    const pilihan = pilih("algoUji"), algoUji = pilihan === "both" ? ALGO : [pilihan];
+    const umum = { sumber: pilih("sumber"), algo: pilihan, key: pilih("key"), cari: $("cari").value };
+    $("putusan").textContent = "";
+    for (const a of ALGO) $("jalurUji-" + a).classList.toggle("d-none", !algoUji.includes(a));
+    ukuranUji = sizes;
+    rows = [];
+    panelUji = susunPanel(algoUji);
+    $("grafikUji").innerHTML = panelUji.map((p, i) =>
+      `<div class="${panelUji.length > 1 ? "col-12 col-xl-4" : "col-12"}"><div class="panel h-100"><h2 class="garis-judul">${p.judul}</h2>` +
+      `<canvas class="garis" data-i="${i}" role="img" aria-label="Grafik running time: ${p.judul}"></canvas></div></div>`).join("");
+    for (const c of $$("#grafikUji canvas")) {
+      c.onpointermove = e => sorotGrafik(c, e);
+      c.onpointerleave = () => { gambarSemua(); tip(""); };
+    }
+    $("body").innerHTML = "";
+    const rasio = `<th title="Waktu dibagi n·log₂ n, dalam nanodetik. Kalau hampir sama di semua ukuran, waktunya tumbuh sebanding n·log₂ n.">ns ÷ n·log₂ n</th>`;
+    $("head").innerHTML = `<tr><th>Jumlah data</th><th>Kondisi</th><th title="Hitungan teoretis merge sort">n·log₂ n</th>` +
+      algoUji.map(a => `<th>${NAMA[a]} (ms)</th><th>Banding ${a}</th>${rasio}`).join("") + `<th>Hasil urut</th></tr>`;
+    const total = sizes.length * KONDISI.length;
+    let selesai = 0;
     for (const n of sizes) {
       const baris = { n, kondisi: {} };
       rows.push(baris);
       for (const k of KONDISI) {
         $("status").textContent = `Mengukur ${n} data, ${k.pendek.toLowerCase()} (${selesai + 1} dari ${total})`;
         const jawab = await minta("/api/run?" + new URLSearchParams({ n, ...umum, kondisi: k.id }));
-        baris.kondisi[k.id] = jawab.hasil;
+        baris.kondisi[k.id] = jawab;
+        await hitungTeori();
         selesai++;
         $("kemajuan").style.width = (100 * selesai / total) + "%";
         const maks = Math.max(...jawab.hasil.map(h => h.ms)) || 1;
@@ -317,9 +307,9 @@ async function ukurRentang() {
           $("lari-" + h.algoritma).style.width = (100 * h.ms / maks) + "%";
           $("ms-" + h.algoritma).textContent = h.ms.toFixed(5) + " ms";
         }
-        const f = nLogN(n);
+        const f = jawab.nlogn;
         $("body").insertAdjacentHTML("beforeend", `<tr><th scope="row">${n}</th><td>${k.pendek}</td><td>${f ? Math.round(f) : "-"}</td>` +
-          jawab.hasil.map(h => `<td>${h.ms.toFixed(5)}</td><td>${h.perbandingan}</td><td>${f ? (h.ms * 1e6 / f).toFixed(1) : "-"}</td>`).join("") +
+          jawab.hasil.map(h => `<td>${h.ms.toFixed(5)}</td><td>${h.perbandingan}</td><td>${f ? h.rasio.toFixed(1) : "-"}</td>`).join("") +
           `<td>${jawab.hasil.every(h => h.benar) ? "Benar" : "Salah"}</td></tr>`);
         $("hasilUkur").classList.remove("d-none");
         gambarSemua();
@@ -327,11 +317,10 @@ async function ukurRentang() {
     }
     const akhir = rows.at(-1);
     $("putusan").textContent = `Pada ${akhir.n} data: ` + KONDISI.map(k => {
-      const h = akhir.kondisi[k.id];
-      if (h.length === 1) return `${k.pendek.toLowerCase()} ${h[0].ms.toFixed(4)} ms`;
-      const [a, b] = [...h].sort((x, y) => x.ms - y.ms);
-      return a.ms === b.ms ? `${k.pendek.toLowerCase()} seri` :
-        `${k.pendek.toLowerCase()}: ${NAMA[a.algoritma]} lebih cepat ${(100 * (b.ms - a.ms) / b.ms).toFixed(1)}%`;
+      const { hasil, pemenang, selisih } = akhir.kondisi[k.id];
+      if (hasil.length === 1) return `${k.pendek.toLowerCase()} ${hasil[0].ms.toFixed(4)} ms`;
+      return !pemenang ? `${k.pendek.toLowerCase()} seri` :
+        `${k.pendek.toLowerCase()}: ${NAMA[pemenang]} lebih cepat ${selisih.toFixed(1)}%`;
     }).join("; ") + ".";
     $("status").textContent = "Selesai. Selisih beberapa persen wajar berubah tiap percobaan.";
   } catch (e) {
@@ -341,35 +330,25 @@ async function ukurRentang() {
   }
 }
 
-// Kompleksitas teoretis merge sort: T(n) = 2T(n/2) + n, yang menghasilkan n·log₂ n.
-const nLogN = n => n > 1 ? n * Math.log2(n) : 0;
-
-// Konstanta c (ms per satuan n·log₂ n) dari kuadrat terkecil terhadap rata-rata garis di satu grafik.
-function konstantaTeori(panel) {
-  let ab = 0, bb = 0;
-  for (const r of rows) {
-    if (!lengkap(panel, r)) continue;
-    const f = nLogN(r.n), t = panel.seri.reduce((s, x) => s + x.ambil(r), 0) / panel.seri.length;
-    ab += t * f; bb += f * f;
-  }
-  return bb ? ab / bb : 0;
+// Garis teori c · n · log₂ n dihitung di Go. Baris yang belum lengkap (sedang diukur) dilewati.
+async function hitungTeori() {
+  const siap = panelUji.map(p => rows.filter(r => p.seri.every(s => s.kond in r.kondisi)));
+  const garis = await minta("/api/teori", { method: "POST", body: JSON.stringify(
+    panelUji.map((p, i) => siap[i].map(r => ({ n: r.n, ms: p.seri.map(s => s.ambil(r)) })))) });
+  panelUji.forEach((p, i) => { p.ada = siap[i]; p.teori = garis[i]; });
 }
-
-// Baris yang belum lengkap (sedang diukur) dilewati.
-const lengkap = (panel, r) => panel.seri.every(s => { try { return Number.isFinite(s.ambil(r)); } catch { return false; } });
 
 function tataGrafik(c, panel) {
   const W = c.clientWidth, H = c.clientHeight, p = { kiri: 58, kanan: 18, atas: 34, bawah: 40 };
-  const ada = rows.filter(r => lengkap(panel, r));
+  const { ada, teori } = panel;
   const maxX = Math.max(...ada.map(r => r.n), 1);
-  const c0 = konstantaTeori(panel);
-  const maxY = Math.max(...ada.flatMap(r => [...panel.seri.map(s => s.ambil(r)), c0 * nLogN(r.n)]), 1e-9);
+  const maxY = Math.max(...ada.flatMap(r => panel.seri.map(s => s.ambil(r))), ...teori, 1e-9);
   return { W, H, p, maxY, ada, X: n => p.kiri + (n / maxX) * (W - p.kiri - p.kanan), Y: v => H - p.bawah - (v / maxY) * (H - p.atas - p.bawah) };
 }
 
 function gambarGrafik(c, sorot = -1) {
   const panel = panelUji[+c.dataset.i];
-  if (!panel || !rows.length || !c.clientWidth) return;
+  if (!panel || !c.clientWidth) return;
   const { W, H, p, maxY, ada, X, Y } = tataGrafik(c, panel), rasio = devicePixelRatio || 1, g = c.getContext("2d");
   if (!ada.length) return;
   c.width = W * rasio; c.height = H * rasio;
@@ -398,13 +377,12 @@ function gambarGrafik(c, sorot = -1) {
   }
   let x0 = p.kiri + 28;
   const legenda = (teks, w) => { g.fillStyle = warna("teks"); g.fillText(teks, x0 + 16, 14); x0 += 16 + g.measureText(teks).width + 16; };
-  const cTeori = konstantaTeori(panel);
-  if (cTeori) {
+  if (panel.teori.some(Boolean)) {
     g.strokeStyle = g.fillStyle = warna("teks");
     g.lineWidth = 2;
     g.setLineDash([2, 5]);
     g.beginPath();
-    ada.forEach((r, j) => g[j ? "lineTo" : "moveTo"](X(r.n), Y(cTeori * nLogN(r.n))));
+    ada.forEach((r, j) => g[j ? "lineTo" : "moveTo"](X(r.n), Y(panel.teori[j])));
     g.stroke();
     g.setLineDash([]);
     g.fillRect(x0, 5, 10, 10);
@@ -434,7 +412,7 @@ function sorotGrafik(c, e) {
   const i = ada.reduce((best, r, j) => Math.abs(X(r.n) - e.offsetX) < Math.abs(X(ada[best].n) - e.offsetX) ? j : best, 0);
   gambarGrafik(c, i);
   tip(`n = ${ada[i].n}\n` + panel.seri.map(s => `${s.nama}: ${s.ambil(ada[i]).toFixed(5)} ms`).join("\n") +
-    `\nTeori n·log₂ n: ${(konstantaTeori(panel) * nLogN(ada[i].n)).toFixed(5)} ms`, e.clientX, e.clientY);
+    `\nTeori n·log₂ n: ${panel.teori[i].toFixed(5)} ms`, e.clientX, e.clientY);
 }
 
 // ---------- Hasil ----------
@@ -446,7 +424,7 @@ function gambarHasil(animasi = true) {
   const cocok = akhir.filter(id => sim.data[id].judul.toLowerCase().includes(saring));
   let ids = cocok.slice(0, tampil);
   const asal = pilih("urut") === "asal";
-  if (asal) ids = [...ids].sort((x, y) => x - y);
+  if (asal) ids = sim.data.map(b => b.id).filter(id => ids.includes(id));
   const lama = new Map($$("#urutan li").map(li => [li.dataset.id, li.getBoundingClientRect().top]));
   $("urutan").innerHTML = ids.map((id, i) => {
     const b = sim.data[id];

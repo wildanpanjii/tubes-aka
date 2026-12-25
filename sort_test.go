@@ -2,12 +2,14 @@ package main
 
 import (
 	"encoding/json"
+	"math"
 	"math/bits"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -113,5 +115,40 @@ func TestRun(t *testing.T) {
 	}
 	if w, _ := ambil("n=999999&algo=both&key=tanggal&sumber=" + gabungan + "&kondisi=acak"); w.Code != http.StatusBadRequest {
 		t.Fatal("n terlalu besar harus ditolak", w.Code)
+	}
+}
+
+func TestAnalisis(t *testing.T) {
+	// Waktu yang persis 2·n·log₂ n menghasilkan garis teori yang sama persis; n = 1 bernilai 0.
+	g := garisTeori([]titik{{1, []float64{0.5}}, {8, []float64{40, 56}}, {16, []float64{128}}})
+	if g[0] != 0 || math.Abs(g[1]-48) > 1e-9 || math.Abs(g[2]-128) > 1e-9 {
+		t.Error("garis teori", g)
+	}
+	if g := garisTeori([]titik{{1, []float64{0.5}}}); g[0] != 0 {
+		t.Error("garis teori n=1", g)
+	}
+	if nama, selisih := tercepat([]hasil{{Algoritma: "iteratif", Ms: 2}, {Algoritma: "rekursif", Ms: 1.5}}); nama != "rekursif" || selisih != 25 {
+		t.Error("tercepat", nama, selisih)
+	}
+	if nama, _ := tercepat([]hasil{{Algoritma: "iteratif", Ms: 2}, {Algoritma: "rekursif", Ms: 2}}); nama != "" {
+		t.Error("seri", nama)
+	}
+	data := []Berita{{ID: 0, Tanggal: 30, Skor: 0}, {ID: 1, Tanggal: 10, Skor: 2}, {ID: 2, Tanggal: 30, Skor: 0}, {ID: 3, Tanggal: 5, Skor: 1}}
+	for key, mau := range map[string][]float64{"tanggal": {100, 200.0 / 3, 100, 100.0 / 3}, "kata": {50, 100, 25, 75}} {
+		for i, x := range tinggiBatang(key, data, pembanding[key]) {
+			if math.Abs(x-mau[i]) > 1e-9 {
+				t.Error("tinggi", key, i, x, mau[i])
+			}
+		}
+	}
+	w := httptest.NewRecorder()
+	ukuran(w, httptest.NewRequest("GET", "/api/ukuran?daftar=1000,+10,x,10,,-5,0,2", nil))
+	if s := strings.TrimSpace(w.Body.String()); s != "[2,10,1000]" {
+		t.Error("ukuran", s)
+	}
+	w = httptest.NewRecorder()
+	teori(w, httptest.NewRequest("POST", "/api/teori", strings.NewReader(`[[{"n":0,"ms":[1]}]]`)))
+	if w.Code != http.StatusBadRequest {
+		t.Error("titik tidak valid harus ditolak", w.Code)
 	}
 }

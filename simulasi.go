@@ -83,6 +83,7 @@ func simulasi(w http.ResponseWriter, r *http.Request) {
 		"data":     minta.Data, // sudah berisi skor
 		"iteratif": telusuri("iteratif", minta.Data, c),
 		"rekursif": telusuri("rekursif", minta.Data, c),
+		"tinggi":   tinggiBatang(minta.Key, minta.Data, c),
 		"buffer":   len(minta.Data) * int(unsafe.Sizeof(Berita{})), // memori tambahan merge
 	})
 }
