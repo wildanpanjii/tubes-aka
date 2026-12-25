@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 )
 
 type sumber struct {
@@ -86,14 +87,16 @@ func buatData(nama string, n int, seed uint64) []Berita {
 	return data
 }
 
-// beriSkor mengisi relevansi (berapa kali kata kunci muncul di judul) dan judulKecil untuk urutan abjad.
+// beriSkor menandai judul yang memuat kata kunci dan mengisi judulKecil untuk urutan abjad.
+// Tanda baca di depan judul, misalnya tanda kutip, diabaikan agar urutannya tetap A-Z.
 func beriSkor(data []Berita, cari string) {
 	cari = strings.ToLower(strings.TrimSpace(cari))
 	for i := range data {
 		data[i].Skor = 0
-		data[i].judulKecil = strings.ToLower(data[i].Judul)
-		if cari != "" {
-			data[i].Skor = strings.Count(strings.ToLower(data[i].Judul), cari)
+		kecil := strings.ToLower(data[i].Judul)
+		data[i].judulKecil = strings.TrimLeftFunc(kecil, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+		if cari != "" && strings.Contains(kecil, cari) {
+			data[i].Skor = 1
 		}
 	}
 }

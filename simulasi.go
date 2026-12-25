@@ -1,9 +1,12 @@
 package main
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strconv"
+	"sync"
 	"unsafe"
 )
 
@@ -33,7 +36,7 @@ func hitung(c Pembanding, jumlah *int) Pembanding {
 }
 
 // telusuri menjalankan satu algoritma sambil mencatat setiap langkahnya.
-// Waktunya diukur terpisah, tanpa pencatatan.
+// Waktunya tidak diukur di sini, agar animasi langsung tampil.
 func telusuri(nama string, data []Berita, c Pembanding) jejak {
 	j := jejak{Langkah: []langkah{}}
 	sort := algoritma[nama]
@@ -54,15 +57,15 @@ func telusuri(nama string, data []Berita, c Pembanding) jejak {
 	acuan := slices.Clone(data)
 	slices.SortStableFunc(acuan, c)
 	j.Benar = slices.Equal(salinan, acuan)
-	j.Ms, _ = ukur(sort, data, c)
 	return j
 }
 
-// POST /api/simulasi {"key":"tanggal","cari":"","data":[...]}
+// POST /api/simulasi {"key":"tanggal","cari":"","ukur":false,"data":[...]}
 func simulasi(w http.ResponseWriter, r *http.Request) {
 	var minta struct {
 		Key  string   `json:"key"`
 		Cari string   `json:"cari"`
+		Ukur bool     `json:"ukur"` // mengukur waktu perlu sekitar 2 detik, jadi diminta terpisah dari animasi
 		Data []Berita `json:"data"`
 	}
 	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&minta)
@@ -76,14 +79,72 @@ func simulasi(w http.ResponseWriter, r *http.Request) {
 	}
 	beriSkor(minta.Data, minta.Cari)
 
-	kunciUkur.Lock()
-	defer kunciUkur.Unlock()
+	iteratif, rekursif := telusuri("iteratif", minta.Data, c), telusuri("rekursif", minta.Data, c)
+	if minta.Ukur {
+		kunciUkur.Lock()
+		defer kunciUkur.Unlock()
+		if r.Context().Err() != nil { // sudah dibatalkan selama menunggu giliran
+			return
+		}
+		iteratif.Ms, _ = ukur(mergeSortIteratif, minta.Data, c)
+		rekursif.Ms, _ = ukur(mergeSortRekursif, minta.Data, c)
+	}
 
 	kirim(w, map[string]any{
 		"data":     minta.Data, // sudah berisi skor
-		"iteratif": telusuri("iteratif", minta.Data, c),
-		"rekursif": telusuri("rekursif", minta.Data, c),
+		"iteratif": iteratif,
+		"rekursif": rekursif,
 		"tinggi":   tinggiBatang(minta.Key, minta.Data, c),
 		"buffer":   len(minta.Data) * int(unsafe.Sizeof(Berita{})), // memori tambahan merge
 	})
+}
+
+// kecilLaut: penggabungan yang lebih kecil dari ini tidak dicatat, karena di layar lebih sempit dari satu piksel.
+const kecilLaut = 100
+
+// laut menjalankan kedua algoritma pada semua berita yang diacak. Tiap berita diwakili peringkatnya, yaitu letaknya
+// di urut. isi adalah deret uint32: banyaknya berita, urutan awal, lalu penggabungan tiap algoritma (lo, hi, dan
+// hasilnya) sampai penggabungan yang mencakup semua berita.
+var laut = sync.OnceValues(func() (urut []Berita, isi []byte) {
+	data := buatData("kaggle", len(semua["kaggle"]), 1)
+	urut = slices.Clone(data)
+	mergeSortIteratif(urut, tanggal, nil)
+	peringkat := make([]uint32, len(data))
+	for i, b := range urut {
+		peringkat[b.ID] = uint32(i)
+	}
+	tulis := func(x int) { isi = binary.LittleEndian.AppendUint32(isi, uint32(x)) }
+	tulisUrutan := func(data []Berita) {
+		for _, b := range data {
+			tulis(int(peringkat[b.ID]))
+		}
+	}
+	tulis(len(data))
+	tulisUrutan(data)
+	for _, sort := range []func([]Berita, Pembanding, Catat){mergeSortIteratif, mergeSortRekursif} {
+		sort(slices.Clone(data), tanggal, func(lo, mid, hi, tingkat int, hasil []Berita) {
+			if hi-lo >= kecilLaut {
+				tulis(lo)
+				tulis(hi)
+				tulisUrutan(hasil)
+			}
+		})
+	}
+	return urut, isi
+})
+
+// GET /api/laut: isi laut dalam bentuk biner. GET /api/laut?ke=5: satu berita menurut peringkatnya, mulai dari 0.
+func lautBerita(w http.ResponseWriter, r *http.Request) {
+	urut, isi := laut()
+	if !r.URL.Query().Has("ke") {
+		w.Header().Set("Content-Type", "application/octet-stream")
+		w.Write(isi)
+		return
+	}
+	ke, err := strconv.Atoi(r.URL.Query().Get("ke"))
+	if err != nil || ke < 0 || ke >= len(urut) {
+		http.Error(w, "peringkat tidak ada", http.StatusBadRequest)
+		return
+	}
+	kirim(w, urut[ke])
 }

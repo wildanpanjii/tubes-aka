@@ -6,8 +6,8 @@ type Berita struct {
 	Judul      string `json:"judul"`
 	Kategori   string `json:"kategori"`
 	Tanggal    int64  `json:"tanggal"` // detik Unix
-	Skor       int    `json:"skor"`    // relevansi terhadap kata kunci
-	judulKecil string // huruf kecil, agar urutan abjad tidak membedakan huruf besar
+	Skor       int    `json:"skor"`    // 1 jika judul memuat kata kunci
+	judulKecil string // huruf kecil tanpa tanda baca di depan, untuk urutan abjad
 }
 
 // Pembanding bernilai negatif jika a harus berada sebelum b.

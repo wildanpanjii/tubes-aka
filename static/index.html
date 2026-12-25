@@ -1,234 +1,717 @@
 <!DOCTYPE html>
-<html lang="id" data-bs-theme="light">
+<html lang="id" class="gulir">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Urut Berita: Merge Sort iteratif vs rekursif</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill='%230c908a'%3E%3Ccircle cx='2.5' cy='13' r='2.4'/%3E%3Ccircle cx='6.5' cy='9.5' r='2.4'/%3E%3C/g%3E%3Cg fill='%23ab7225'%3E%3Ccircle cx='10' cy='6' r='2.4'/%3E%3Ccircle cx='13.5' cy='2.5' r='2.4'/%3E%3C/g%3E%3C/svg%3E">
   <link href="bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link href="style.css" rel="stylesheet">
 </head>
-<body>
-<a class="visually-hidden-focusable btn btn-utama m-2" href="#isi">Langsung ke isi</a>
+<!-- Menu di header menandai bagian yang sedang dibaca lewat Scrollspy Bootstrap. -->
+<body data-bs-spy="scroll" data-bs-target="#menu" data-bs-root-margin="-25% 0px -70%" data-bs-threshold="0,0" style="--bs-btn-focus-shadow-rgb:var(--bs-primary-rgb);font-synthesis-weight:none">
+<a class="visually-hidden-focusable position-fixed top-0 start-0 m-1 btn btn-primary" style="z-index:1030" href="#isi">Langsung ke isi</a>
 
-<header class="atas">
-  <div class="merek">
-    <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-    <span><strong>Urut Berita</strong><small>Merge Sort, IF-49-12</small></span>
+<!-- Ikon dari Bootstrap Icons (MIT) -->
+<svg class="d-none" aria-hidden="true">
+  <symbol id="i-putar" viewBox="0 0 16 16"><path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393"/></symbol>
+  <symbol id="i-jeda" viewBox="0 0 16 16"><path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5m5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5"/></symbol>
+  <symbol id="i-awal" viewBox="0 0 16 16"><path d="M4 4a.5.5 0 0 1 1 0v3.248l6.267-3.636c.54-.313 1.232.066 1.232.696v7.384c0 .63-.692 1.01-1.232.697L5 8.753V12a.5.5 0 0 1-1 0z"/></symbol>
+  <symbol id="i-akhir" viewBox="0 0 16 16"><path d="M12.5 4a.5.5 0 0 0-1 0v3.248L5.233 3.612C4.693 3.3 4 3.678 4 4.308v7.384c0 .63.692 1.01 1.233.697L11.5 8.753V12a.5.5 0 0 0 1 0z"/></symbol>
+  <symbol id="i-mundur" viewBox="0 0 16 16"><path d="m3.86 8.753 5.482 4.796c.646.566 1.658.106 1.658-.753V3.204a1 1 0 0 0-1.659-.753l-5.48 4.796a1 1 0 0 0 0 1.506z"/></symbol>
+  <symbol id="i-penuh" viewBox="0 0 16 16"><path d="M1.5 1a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0v-4A1.5 1.5 0 0 1 1.5 0h4a.5.5 0 0 1 0 1zM10 .5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 16 1.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5M.5 10a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 0 14.5v-4a.5.5 0 0 1 .5-.5m15 0a.5.5 0 0 1 .5.5v4a1.5 1.5 0 0 1-1.5 1.5h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5"/></symbol>
+  <symbol id="i-keluar" viewBox="0 0 16 16"><path d="M5.5 0a.5.5 0 0 1 .5.5v4A1.5 1.5 0 0 1 4.5 6h-4a.5.5 0 0 1 0-1h4a.5.5 0 0 0 .5-.5v-4a.5.5 0 0 1 .5-.5m5 0a.5.5 0 0 1 .5.5v4a.5.5 0 0 0 .5.5h4a.5.5 0 0 1 0 1h-4A1.5 1.5 0 0 1 10 4.5v-4a.5.5 0 0 1 .5-.5M0 10.5a.5.5 0 0 1 .5-.5h4A1.5 1.5 0 0 1 6 11.5v4a.5.5 0 0 1-1 0v-4a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.5-.5m10 1a1.5 1.5 0 0 1 1.5-1.5h4a.5.5 0 0 1 0 1h-4a.5.5 0 0 0-.5.5v4a.5.5 0 0 1-1 0z"/></symbol>
+  <symbol id="i-maju" viewBox="0 0 16 16"><path d="m12.14 8.753-5.482 4.796c-.646.566-1.658.106-1.658-.753V3.204a1 1 0 0 1 1.659-.753l5.48 4.796a1 1 0 0 1 0 1.506z"/></symbol>
+</svg>
+
+<header class="sticky-top bg-body border-bottom">
+  <div class="container-xxl d-flex align-items-center justify-content-between gap-4 px-2 px-md-4">
+    <a class="navbar-brand font-judul fs-4 d-none d-lg-flex align-items-center gap-2 fw-bold" href="#kasus">
+      <span id="logo" class="d-block position-relative overflow-hidden" style="width:70px;height:28px" aria-hidden="true"></span>
+      Urut Berita
+    </a>
+    <nav id="menu" class="nav nav-underline flex-fill flex-lg-grow-0 justify-content-between" style="--bs-nav-link-padding-y:.875rem" aria-label="Bagian halaman">
+      <a class="nav-link fw-semibold text-nowrap" href="#kasus">Kasus</a>
+      <a class="nav-link fw-semibold text-nowrap" href="#data">Data</a>
+      <a class="nav-link fw-semibold text-nowrap" href="#algoritma">Algoritma</a>
+      <a class="nav-link fw-semibold text-nowrap" href="#proses">Proses</a>
+      <a class="nav-link fw-semibold text-nowrap" href="#hasil">Hasil</a>
+      <a class="nav-link fw-semibold text-nowrap" href="#waktu">Adu waktu</a>
+      <a class="nav-link fw-semibold text-nowrap" href="#analisis">Analisis</a>
+    </nav>
   </div>
-  <nav class="langkah-nav" aria-label="Halaman">
-    <span id="penanda" aria-hidden="true"></span>
-    <a href="#data" data-hal="data"><b>1</b>Data</a>
-    <a href="#proses" data-hal="proses"><b>2</b>Proses</a>
-    <a href="#waktu" data-hal="waktu"><b>3</b>Adu waktu</a>
-    <a href="#hasil" data-hal="hasil"><b>4</b>Hasil</a>
-  </nav>
 </header>
 
-<main id="isi" class="container-xxl">
-  <div id="pesan" class="alert alert-warning d-none" role="alert"></div>
+<div id="pesan" class="alert alert-danger position-fixed bottom-0 start-0 end-0 m-3 d-none" style="z-index:1030" role="alert"></div>
 
-  <!-- 1. Data -->
-  <section id="data" class="halaman" aria-labelledby="judulData">
-    <h1 id="judulData">Berita apa yang mau diurutkan?</h1>
-    <div class="row g-4">
-      <div class="col-lg-7">
-        <fieldset class="kartu-pilih tiga">
-          <legend class="visually-hidden">Sumber data</legend>
-          <label><input type="radio" name="sumber" value="kaggle" checked><span><strong>Berita</strong><small>91.017 judul, Kaggle</small></span></label>
-          <label><input type="radio" name="sumber" value="gutenberg"><span><strong>Buku</strong><small>78.518 judul, Gutenberg</small></span></label>
-          <label><input type="radio" name="sumber" value="gabungan"><span><strong>Gabungan</strong><small>169.535 judul, keduanya</small></span></label>
-        </fieldset>
+<main id="isi">
 
-        <h2>Urutkan menurut</h2>
-        <div class="d-flex flex-wrap gap-2 align-items-center">
-          <div class="pil">
-            <label><input type="radio" name="key" value="tanggal" checked><span>Tanggal terbit</span></label>
-            <label><input type="radio" name="key" value="judul"><span>Judul A–Z</span></label>
-            <label><input type="radio" name="key" value="kata"><span>Kata kunci</span></label>
+  <!-- 1. Kasus -->
+  <section id="kasus" class="py-5" aria-labelledby="judulKasus">
+    <div class="container-xxl px-3 px-md-4">
+      <div class="row gx-lg-5 gy-4 align-items-center">
+        <div class="col-lg-6">
+          <h1 id="judulKasus" class="font-judul">Mengurutkan berita dengan Merge Sort iteratif dan rekursif</h1>
+          <p class="lead mt-3">Sebuah portal berita punya <strong data-info="jumlah">91.017</strong> judul yang tersimpan tidak berurutan. Pembaca dan redaksi perlu melihatnya menurut <strong>tanggal publikasi</strong> atau menurut <strong>kata kunci</strong> yang dicari. Kami menyelesaikannya dengan dua versi Merge Sort, lalu membandingkan efisiensinya.</p>
+          <p class="mb-4">Disusun oleh Wildan Panji Maulana (103012500060) dan Muhammad Zikri Fachrezi (103012500040), IF-49-12.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary btn-lg" href="#proses">Lihat prosesnya</a>
+            <a class="btn btn-outline-primary btn-lg" href="#waktu">Adu waktunya</a>
           </div>
-          <input id="cari" class="form-control w-auto d-none" value="corona" aria-label="Kata kunci">
         </div>
+        <!-- Sepuluh berita asli ditenun dari urutan asalnya ke urutan tanggal. Satu benang = satu berita. -->
+        <div class="col-lg-6">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="h5 mb-0">10 berita, diurutkan menurut tanggal</h2>
+            <div class="d-flex gap-4" role="group" aria-label="Algoritma pada contoh 10 berita">
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="meja" id="meja-iteratif" value="iteratif" checked><label class="form-check-label" for="meja-iteratif">Iteratif</label></div>
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="meja" id="meja-rekursif" value="rekursif"><label class="form-check-label" for="meja-rekursif">Rekursif</label></div>
+            </div>
+          </div>
+          <div id="meja" class="position-relative" style="height:400px" tabindex="0" role="group" aria-label="Sepuluh judul berita. Panah atas dan bawah untuk berpindah, Enter untuk mengikuti."></div>
+          <!-- ruang-2 = selalu disediakan dua baris, supaya isi di bawahnya tidak melompat saat keterangannya berganti. -->
+          <p id="mejaTeks" class="my-2 small ruang-1"></p>
+          <div class="d-flex align-items-center gap-3">
+            <button id="mejaPutar" type="button" class="btn btn-primary text-nowrap" style="min-width:8.5rem"><svg class="me-1" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-putar"/></svg><span>Putar</span></button>
+            <input id="mejaGeser" type="range" class="form-range" min="0" max="9" step="any" value="0" aria-label="Langkah pada contoh 10 berita">
+          </div>
+        </div>
+      </div>
 
+      <h2 class="h3 mt-5 mb-3">Kapan sebuah kata ramai diberitakan?</h2>
+      <div class="d-flex flex-wrap align-items-end gap-3">
         <div>
-          <h2>Kondisi awal data</h2>
-          <fieldset class="kartu-pilih tiga">
-            <legend class="visually-hidden">Kondisi awal data</legend>
-            <label><input type="radio" name="kondisi" value="acak" checked><span><em class="glif" data-bentuk="4,8,2,9,5,1,7,3" aria-hidden="true"></em><strong>Acak</strong></span></label>
-            <label><input type="radio" name="kondisi" value="terurut"><span><em class="glif" data-bentuk="1,2,3,4,5,7,8,9" aria-hidden="true"></em><strong>Sudah terurut</strong></span></label>
-            <label><input type="radio" name="kondisi" value="terbalik"><span><em class="glif" data-bentuk="9,8,7,5,4,3,2,1" aria-hidden="true"></em><strong>Terbalik</strong></span></label>
+          <label class="form-label" for="kataSebaran">Cari kata di semua judul</label>
+          <input id="kataSebaran" type="search" class="form-control form-control-lg fw-semibold border-0 border-bottom border-2 border-secondary bg-transparent px-0" value="corona" autocomplete="off">
+        </div>
+        <div class="nav nav-underline" style="--bs-nav-underline-gap:1.25rem" role="group" aria-label="Contoh kata">
+          <button type="button" class="nav-link fw-semibold" data-kata="banjir">banjir</button>
+          <button type="button" class="nav-link fw-semibold" data-kata="kobe">kobe</button>
+          <button type="button" class="nav-link fw-semibold" data-kata="corona">corona</button>
+          <button type="button" class="nav-link fw-semibold" data-kata="mudik">mudik</button>
+          <button type="button" class="nav-link fw-semibold" data-kata="new normal">new normal</button>
+          <button type="button" class="nav-link fw-semibold" data-kata="">Semua judul</button>
+        </div>
+      </div>
+      <div class="ps-5 mt-4">
+        <div id="sebaran" class="position-relative" style="min-height:280px" role="img" aria-label="Grafik banyaknya judul per tanggal. Pilih tanggal dengan penggeser di bawahnya."></div>
+        <input id="hariSebaran" type="range" class="form-range" min="0" max="164" value="0" aria-label="Pilih tanggal terbit">
+      </div>
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <p id="bacaSebaran" class="col-12 col-lg-8 mb-0 ruang-4 ruang-sm-3 ruang-md-2" role="status"></p>
+        <a id="pakaiKata" class="btn btn-primary" href="#proses">Urutkan sampel dengan kata ini</a>
+      </div>
+
+      <h2 class="h3 mt-5 pt-3">Apa yang masuk, diproses, dan keluar</h2>
+      <div id="alur" class="my-3" role="img" aria-label="Delapan berita yang sama mengalir dari urutan acak, terbagi menjadi dua bagian terurut, lalu menyatu menjadi satu urutan."></div>
+      <div class="row gx-0 gy-4">
+        <div class="col-lg-4 pe-lg-3"><h3 class="h4">Masukan</h3><p class="mb-0">Kumpulan judul berita beserta tanggal dan kategorinya, dalam urutan apa pun. Sumbernya Indonesian News Title Dataset (Kaggle, dari detik.com), dan katalog Project Gutenberg sebagai pembanding. Beritanya terbit pada <span data-info="hari"></span> tanggal berbeda, <span data-info="rentang"></span>.</p></div>
+        <div class="col-lg-4 pe-lg-3"><h3 class="h4">Proses</h3><p class="mb-2">Merge Sort membandingkan dua berita pada satu waktu:</p><ul class="mb-0"><li>Tanggal publikasi: yang lebih lama didahulukan.</li><li>Kata kunci: judul yang memuat kata itu didahulukan, lalu diurutkan menurut abjad A–Z.</li></ul></div>
+        <div class="col-lg-4"><h3 class="h4">Keluaran</h3><p class="mb-0">Judul yang sama, sudah berurutan, ditambah catatan jumlah perbandingan dan running time tiap algoritma.</p></div>
+      </div>
+
+      <h2 class="h3 mt-5 pt-3 mb-3">Mengapa Merge Sort?</h2>
+      <div class="row gx-4 gx-lg-5">
+        <p class="col-lg-6 order-lg-1"><strong>Stabil.</strong> Rata-rata ada <span data-info="perHari"></span> berita pada tanggal yang sama. Merge Sort tidak menukar urutan asal berita yang tanggalnya sama.</p>
+        <figure class="col-lg-6 order-lg-3 mb-4 mb-lg-0">
+          <div id="stabil" role="img" aria-label="Posisi 10 berita di contoh atas sebelum dan sesudah diurutkan. Dua berita bertanggal 12 Juni tidak bertukar urutan."></div>
+          <figcaption class="small mt-2">Contoh 10 berita di atas, sebelum dan sesudah diurutkan. Dua berita bertanggal 12 Juni tidak bersilangan.</figcaption>
+        </figure>
+        <p class="col-lg-6 order-lg-2"><strong>Waktunya terjamin.</strong> Best, average, dan worst case-nya sama-sama Θ(n log n). Susunan data yang buruk tidak membuatnya melonjak menjadi n², seperti yang bisa terjadi pada Quick Sort.</p>
+        <figure class="col-lg-6 order-lg-4 mb-0">
+          <div class="d-flex flex-wrap gap-3 gap-lg-4">
+            <div id="petak" class="d-flex flex-wrap-reverse flex-shrink-0" style="width:186px;gap:6px" role="img"></div>
+            <div class="d-flex flex-column justify-content-between gap-2" style="flex:1 1 10rem" role="group" aria-label="Susunan awal 8 berita">
+              <div class="form-check mb-0 border-bottom pb-2"><input type="radio" class="form-check-input mt-2" name="petak" id="petak-terbaik" value="terbaik" checked><label class="form-check-label d-flex align-items-center gap-3" for="petak-terbaik">Best case<svg data-bentuk="terbaik" class="ms-auto" width="62" height="30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"></svg><b data-banding="terbaik" class="fs-4 lh-1 text-end angka" style="width:2ch"></b></label></div>
+              <div class="form-check mb-0 border-bottom pb-2"><input type="radio" class="form-check-input mt-2" name="petak" id="petak-rata" value="rata"><label class="form-check-label d-flex align-items-center gap-3" for="petak-rata">Average case<svg data-bentuk="rata" class="ms-auto" width="62" height="30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"></svg><b data-banding="rata" class="fs-4 lh-1 text-end angka" style="width:2ch"></b></label></div>
+              <div class="form-check mb-0 border-bottom pb-2"><input type="radio" class="form-check-input mt-2" name="petak" id="petak-terburuk" value="terburuk"><label class="form-check-label d-flex align-items-center gap-3" for="petak-terburuk">Worst case<svg data-bentuk="terburuk" class="ms-auto" width="62" height="30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"></svg><b data-banding="terburuk" class="fs-4 lh-1 text-end angka" style="width:2ch"></b></label></div>
+            </div>
+          </div>
+          <figcaption class="small mt-2">Satu manik = satu perbandingan, seluruhnya n² = 64. Semua <span data-info="susunan"></span> susunan 8 berita sudah dicoba, dan hasilnya selalu 12 sampai 17.</figcaption>
+        </figure>
+      </div>
+
+      <h2 class="h3 mt-5 pt-3 mb-3">Alur program</h2>
+      <!-- Garis di samping nomor menyambung ke langkah berikutnya: mendatar di layar lebar, tegak di HP. -->
+      <ol class="list-unstyled row g-0 mb-0">
+        <li class="col-lg-4 d-flex flex-lg-column gap-3"><span class="d-flex flex-column flex-lg-row align-items-center"><b class="bg-primary text-white text-center rounded-circle" style="width:2.25rem;line-height:2.25rem">1</b><span class="flex-fill border-start border-top border-2 border-primary"></span></span><p class="pt-1 pt-lg-0 mb-0 pb-4 pb-lg-0 pe-lg-5"><strong>Go membaca CSV</strong> dan mengambil sampel acak sebanyak n berita.</p></li>
+        <li class="col-lg-4 d-flex flex-lg-column gap-3"><span class="d-flex flex-column flex-lg-row align-items-center"><b class="bg-primary text-white text-center rounded-circle" style="width:2.25rem;line-height:2.25rem">2</b><span class="flex-fill border-start border-top border-2 border-primary"></span></span><p class="pt-1 pt-lg-0 mb-0 pb-4 pb-lg-0 pe-lg-5"><strong>Go mengurutkan</strong> dengan versi iteratif dan rekursif, menghitung perbandingan, dan mengukur waktunya.</p></li>
+        <li class="col-lg-4 d-flex flex-lg-column gap-3"><span><b class="d-block bg-primary text-white text-center rounded-circle" style="width:2.25rem;line-height:2.25rem">3</b></span><p class="pt-1 pt-lg-0 mb-0"><strong>HTML dan Bootstrap</strong> menyusun halaman, dan <strong>JavaScript</strong> menggambar animasi serta grafik dari hasil Go.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- 2. Data -->
+  <section id="data" class="py-5 py-lg-6 bg-body-tertiary" aria-labelledby="judulData">
+    <div class="container-xxl px-3 px-md-4">
+      <h2 id="judulData" class="font-judul">Berita apa yang mau diurutkan?</h2>
+      <p class="mb-4">Setiap perubahan di sini langsung berlaku di bagian Proses, Hasil, dan Adu waktu.</p>
+      <div class="row g-4 g-lg-5">
+        <div class="col-lg-6">
+          <fieldset class="mb-4">
+            <legend class="h5 mb-2">Sumber data</legend>
+            <div class="row row-cols-1 row-cols-sm-3 gx-3 row-gap-2">
+              <div class="col"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="sumber" id="sumber-kaggle" value="kaggle" checked><label class="form-check-label fw-semibold" for="sumber-kaggle">Berita<span class="d-block small fw-normal">91.017 judul, Kaggle</span></label></div></div>
+              <div class="col"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="sumber" id="sumber-gutenberg" value="gutenberg"><label class="form-check-label fw-semibold" for="sumber-gutenberg">Buku<span class="d-block small fw-normal">sekitar 78.500 judul, Gutenberg</span></label></div></div>
+              <div class="col"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="sumber" id="sumber-gabungan" value="gabungan"><label class="form-check-label fw-semibold" for="sumber-gabungan">Gabungan<span class="d-block small fw-normal">sekitar 169.500 judul, keduanya</span></label></div></div>
+            </div>
           </fieldset>
 
-          <h2><label for="n">Jumlah data</label></h2>
-          <div class="ukuran">
-            <output id="nVal" for="n">40</output>
-            <input id="n" type="range" class="form-range" min="4" max="200" value="40">
-            <div class="cepat-n" role="group" aria-label="Jumlah siap pakai">
-              <button type="button" data-n="10">10</button>
-              <button type="button" data-n="50">50</button>
-              <button type="button" data-n="100">100</button>
-              <button type="button" data-n="200">200</button>
+          <fieldset class="mb-4">
+            <legend class="h5 mb-2">Urutkan menurut</legend>
+            <div class="row gx-4 gx-sm-3 row-gap-1">
+              <div class="col-auto col-sm-4"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="key" id="key-tanggal" value="tanggal" checked><label class="form-check-label" for="key-tanggal">Tanggal publikasi</label></div></div>
+              <div class="col-auto col-sm-4"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="key" id="key-judul" value="judul"><label class="form-check-label" for="key-judul">Judul A–Z</label></div></div>
+              <div class="col-auto col-sm-4"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="key" id="key-kata" value="kata"><label class="form-check-label" for="key-kata">Kata kunci</label></div></div>
+            </div>
+            <div id="wadahCari" class="mt-3 d-none">
+              <label class="form-label" for="cari">Kata kunci</label>
+              <input id="cari" class="form-control form-control-lg fw-semibold border-0 border-bottom border-2 border-secondary bg-transparent px-0" value="corona" autocomplete="off" aria-describedby="infoCocok">
+              <p id="infoCocok" class="small mt-2 mb-0" role="status"></p>
+            </div>
+          </fieldset>
+
+          <fieldset class="mb-4">
+            <legend class="h5 mb-2">Kondisi awal data</legend>
+            <div class="row row-cols-2 row-cols-sm-3 gx-3 row-gap-3">
+              <div class="col"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="kondisi" id="kondisi-acak" value="acak" checked><label class="form-check-label" for="kondisi-acak">Acak<svg class="d-block mt-2" width="62" height="28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M3 14h0M11 4h0M19 22h0M27 3h0M35 12h0M43 25h0M51 7h0M59 18h0"/></svg></label></div></div>
+              <div class="col"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="kondisi" id="kondisi-terurut" value="terurut"><label class="form-check-label" for="kondisi-terurut">Sudah terurut<svg class="d-block mt-2" width="62" height="28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M3 25h0M11 22h0M19 19h0M27 16h0M35 12h0M43 9h0M51 6h0M59 3h0"/></svg></label></div></div>
+              <div class="col"><div class="form-check mb-0"><input type="radio" class="form-check-input" name="kondisi" id="kondisi-terbalik" value="terbalik"><label class="form-check-label" for="kondisi-terbalik">Terbalik<svg class="d-block mt-2" width="62" height="28" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" aria-hidden="true"><path d="M3 3h0M11 6h0M19 9h0M27 12h0M35 16h0M43 19h0M51 22h0M59 25h0"/></svg></label></div></div>
+            </div>
+          </fieldset>
+
+          <div class="d-flex justify-content-between align-items-end">
+            <label class="h5 mb-0" for="n">Jumlah data</label>
+            <output id="nVal" class="h2 mb-0 angka" for="n">40</output>
+          </div>
+          <input id="n" type="range" class="form-range mt-2" min="4" max="200" value="40">
+          <!-- Tiap angka tepat di bawah letaknya pada penggeser. -->
+          <div class="nav nav-underline position-relative mx-2" style="--bs-nav-link-padding-y:.25rem;height:2.25rem" role="group" aria-label="Jumlah siap pakai">
+            <button type="button" class="nav-link fw-semibold text-center position-absolute translate-middle-x" style="left:3.1%;min-width:2rem" data-n="10">10</button>
+            <button type="button" class="nav-link fw-semibold text-center position-absolute translate-middle-x" style="left:23.5%;min-width:2rem" data-n="50">50</button>
+            <button type="button" class="nav-link fw-semibold text-center position-absolute translate-middle-x" style="left:49.0%;min-width:2rem" data-n="100">100</button>
+            <button type="button" class="nav-link fw-semibold text-center position-absolute translate-middle-x" style="left:100.0%;min-width:2rem" data-n="200">200</button>
+          </div>
+          <a href="#proses" class="btn btn-primary btn-lg mt-4">Lihat prosesnya</a>
+        </div>
+
+        <div class="col-lg-6">
+          <div>
+            <div class="d-flex justify-content-between align-items-baseline gap-3 mb-2">
+              <h3 class="h4 mb-0">Data kamu sekarang</h3>
+              <span id="ringkasData" class="small" role="status"></span>
+            </div>
+            <p class="small" data-arti></p>
+            <div id="miniBar" class="position-relative border-bottom border-2" style="height:200px;container-type:size" role="img" aria-label="Bentuk data sebelum diurutkan"></div>
+            <p id="bacaMini" class="small mt-2 text-truncate"></p>
+            <h4 class="h5 mt-4">Lima judul pertama</h4>
+            <ol id="cuplikan" class="list-unstyled mb-0"></ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Algoritma -->
+  <section id="algoritma" class="py-5 py-lg-6" aria-labelledby="judulAlgoritma">
+    <div class="container-xxl px-3 px-md-4">
+      <h2 id="judulAlgoritma" class="font-judul">Algoritma di backend</h2>
+      <p class="col-lg-9">Merge Sort memakai prinsip <em>divide and conquer</em>: data dipecah menjadi bagian kecil yang sudah pasti terurut, lalu bagian itu digabung kembali sambil diurutkan. Kode di bawah adalah isi <code>sort.go</code> yang sedang dijalankan server ini.</p>
+
+      <h3 class="mt-5 mb-3">Langkah inti: menggabungkan dua bagian terurut</h3>
+      <div class="row g-4 g-lg-5">
+        <div class="col-lg-6">
+          <div class="d-flex flex-wrap column-gap-4 mb-3" role="group" aria-label="Contoh data untuk digabung">
+            <div class="form-check mb-0"><input type="radio" class="form-check-input" name="contohMerge" id="contoh-rata" value="rata" checked><label class="form-check-label" for="contoh-rata">Acak</label></div>
+            <div class="form-check mb-0"><input type="radio" class="form-check-input" name="contohMerge" id="contoh-terbaik" value="terbaik"><label class="form-check-label" for="contoh-terbaik">Sudah terurut</label></div>
+            <div class="form-check mb-0"><input type="radio" class="form-check-input" name="contohMerge" id="contoh-terburuk" value="terburuk"><label class="form-check-label" for="contoh-terburuk">Berselang-seling</label></div>
+          </div>
+          <!-- Delapan manik di tiga benang. Garis benangnya berupa latar selebar wadah. -->
+          <div class="mb-4" style="--benang:linear-gradient(var(--bs-border-color) 0 0) center/100% 2px no-repeat">
+            <div class="row g-3">
+              <div class="col-6"><h4 class="h6">Bagian kiri</h4><div id="mergeKiri" class="d-flex" style="background:var(--benang)"></div><div class="overflow-hidden"><div id="tunjukI" class="w-25 text-center font-monospace fw-bold" aria-hidden="true">i</div></div></div>
+              <div class="col-6"><h4 class="h6">Bagian kanan</h4><div id="mergeKanan" class="d-flex" style="background:var(--benang)"></div><div class="overflow-hidden"><div id="tunjukJ" class="w-25 text-center font-monospace fw-bold" aria-hidden="true">j</div></div></div>
+              <div class="col-12 mt-2"><h4 class="h6"><code>tmp</code></h4><div id="mergeTmp" class="d-flex" style="background:var(--benang)"></div></div>
+            </div>
+            <p id="mergeTeks" class="mt-3 ruang-2 ruang-sm-1 ruang-lg-2 ruang-xl-1" role="status"></p>
+            <div class="d-flex align-items-center gap-1">
+              <button id="mergeMundur" type="button" class="btn btn-outline-primary border-0 px-2" aria-label="Mundur satu langkah"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-mundur"/></svg></button>
+              <button id="mergePutar" type="button" class="btn btn-primary text-nowrap flex-shrink-0" style="min-width:8.5rem"><svg class="me-1" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-putar"/></svg><span>Putar</span></button>
+              <button id="mergeMaju" type="button" class="btn btn-outline-primary border-0 px-2" aria-label="Maju satu langkah"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-maju"/></svg></button>
+              <input id="mergeGeser" type="range" class="form-range ms-2" min="0" max="8" value="0" aria-label="Langkah penggabungan">
+            </div>
+          </div>
+          <ol id="langkahMerge" class="list-group list-group-numbered list-group-flush" style="--bs-list-group-bg:transparent">
+            <li class="list-group-item d-flex gap-2"><span>Tunjuk data terdepan di bagian kiri (<code class="text-reset">i</code>) dan kanan (<code class="text-reset">j</code>).</span></li>
+            <li class="list-group-item d-flex gap-2"><span>Bandingkan keduanya, salin yang lebih dulu ke <code class="text-reset">tmp</code>.</span></li>
+            <li class="list-group-item d-flex gap-2"><span>Ulangi sampai salah satu bagian habis, lalu salin sisanya tanpa membandingkan lagi.</span></li>
+            <li class="list-group-item d-flex gap-2"><span>Salin <code class="text-reset">tmp</code> kembali ke data asal.</span></li>
+          </ol>
+        </div>
+        <div class="col-lg-6">
+          <pre class="bg-body-tertiary py-3 small"><code id="kode-merge" class="d-block"></code></pre>
+          <p class="mb-0">Kalau nilainya sama, bagian kiri didahulukan. Itu yang membuatnya stabil. Menggabungkan m data paling banyak perlu m − 1 perbandingan, jadi biayanya O(m). Fungsi ini dipakai oleh kedua versi.</p>
+        </div>
+      </div>
+
+      <h3 class="mt-5">Urutan kerja pada 8 berita</h3>
+      <p class="col-lg-9">Kedua versi sama-sama melakukan 7 penggabungan, yang berbeda urutannya. Geser atau klik penggabungannya. Baris paling bawah adalah data awal.</p>
+      <div class="d-flex flex-wrap align-items-center gap-3 mb-4">
+        <button id="kerjaPutar" type="button" class="btn btn-primary text-nowrap flex-shrink-0" style="min-width:8.5rem"><svg class="me-1" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-putar"/></svg><span>Putar</span></button>
+        <label class="text-nowrap fw-semibold angka" for="kerjaKe">Penggabungan ke-<span id="kerjaNomor">3</span></label>
+        <input id="kerjaKe" type="range" class="form-range w-auto" style="flex:1 1 12rem" min="0" max="7" value="3">
+      </div>
+      <div class="row g-4 g-lg-5">
+        <article class="col-lg-6">
+          <div class="border-top border-4 border-iteratif pt-3 h-100">
+            <h3 class="d-flex align-items-center gap-2 mb-1"><span class="d-inline-block rounded-circle bg-iteratif p-2" aria-hidden="true"></span>Iteratif</h3>
+            <p>bottom-up, memakai perulangan</p>
+            <div id="kerja-iteratif"></div>
+            <p id="kerjaTeks-iteratif" class="small mt-2 mb-3" role="status"></p>
+            <div class="d-flex justify-content-between align-items-baseline gap-2"><h4 class="h6 mb-0">Yang diingat komputer</h4><span id="ingatTeks-iteratif" class="small"></span></div>
+            <div id="ingat-iteratif" class="d-flex flex-column justify-content-end mb-4 overflow-hidden" style="height:102px"></div>
+            <ol>
+              <li>Anggap tiap berita sebagai blok berisi 1 data yang sudah terurut.</li>
+              <li>Gabungkan setiap dua blok yang bersebelahan.</li>
+              <li>Lipat duakan ukuran blok (1, 2, 4, ...), ulangi sampai tersisa satu blok.</li>
+            </ol>
+            <pre class="bg-body-tertiary py-3 small"><code id="kode-iteratif" class="d-block" style="--kunci:var(--bs-iteratif-text-emphasis)"></code></pre>
+            <details class="mb-3"><summary class="fw-semibold">Pseudocode</summary><pre class="bg-body-tertiary p-3 small mt-2 mb-0" style="white-space:pre-wrap">MergeSortIteratif(A, n)
+  w ← 1
+  selama w &lt; n
+    untuk lo ← 0; lo &lt; n - w; lo ← lo + 2w
+      Merge(A[lo .. min(lo + 2w, n) - 1], w)
+    w ← 2w</pre></details>
+            <p class="mb-0"><strong>Memori tambahan: buffer O(n).</strong> Buffer adalah array sementara <code>tmp</code> sebesar n untuk menampung hasil gabungan. Karena hanya memakai perulangan, tidak ada panggilan fungsi yang menumpuk.</p>
+          </div>
+        </article>
+        <article class="col-lg-6">
+          <div class="border-top border-4 border-rekursif pt-3 h-100">
+            <h3 class="d-flex align-items-center gap-2 mb-1"><span class="d-inline-block rounded-circle bg-rekursif p-2" aria-hidden="true"></span>Rekursif</h3>
+            <p>top-down, fungsi memanggil dirinya sendiri</p>
+            <div id="kerja-rekursif"></div>
+            <p id="kerjaTeks-rekursif" class="small mt-2 mb-3" role="status"></p>
+            <div class="d-flex justify-content-between align-items-baseline gap-2"><h4 class="h6 mb-0">Yang diingat komputer</h4><span id="ingatTeks-rekursif" class="small"></span></div>
+            <div id="ingat-rekursif" class="d-flex flex-column justify-content-end mb-4 overflow-hidden" style="height:102px"></div>
+            <ol>
+              <li>Kalau datanya 0 atau 1, berhenti karena sudah terurut (basis).</li>
+              <li>Belah data menjadi dua, lalu urutkan tiap bagian dengan fungsi yang sama.</li>
+              <li>Gabungkan kedua bagian yang sudah terurut.</li>
+            </ol>
+            <pre class="bg-body-tertiary py-3 small"><code id="kode-rekursif" class="d-block" style="--kunci:var(--bs-rekursif-text-emphasis)"></code></pre>
+            <details class="mb-3"><summary class="fw-semibold">Pseudocode</summary><pre class="bg-body-tertiary p-3 small mt-2 mb-0" style="white-space:pre-wrap">MergeSortRekursif(A)
+  jika panjang(A) ≤ 1 maka kembali
+  mid ← panjang(A) div 2
+  MergeSortRekursif(A[0 .. mid - 1])
+  MergeSortRekursif(A[mid .. akhir])
+  Merge(A, mid)</pre></details>
+            <p class="mb-0"><strong>Memori tambahan: buffer O(n) dan call stack O(log n).</strong> Buffer-nya sama. Bedanya, tiap fungsi yang memanggil dirinya harus diingat komputer sampai selesai. Karena data selalu dibelah dua, tumpukannya hanya sedalam ⌈log₂ n⌉ + 1, misalnya 15 tingkat untuk 10.000 data.</p>
+          </div>
+        </article>
+      </div>
+      <p class="mt-3 mb-0 small"><code>catat</code> hanya merekam langkah untuk animasi. Saat waktu diukur, nilainya <code>nil</code> sehingga tidak dijalankan.</p>
+    </div>
+  </section>
+
+  <!-- 4. Proses -->
+  <!-- Batang yang berputar ke bentuk melingkar sempat keluar dari tepi layar, jadi dipotong di sini. -->
+  <section id="proses" class="py-5 py-lg-6 bg-body-tertiary" style="overflow-x:clip" aria-labelledby="judulProses">
+    <div class="container-xxl px-3 px-md-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+        <h2 id="judulProses" class="font-judul mb-0">Lihat prosesnya</h2>
+        <div class="d-flex flex-wrap column-gap-5 row-gap-2">
+        <div class="d-flex flex-wrap column-gap-4" role="group" aria-label="Bentuk gambar">
+          <div class="form-check mb-0"><input type="radio" class="form-check-input" name="bentuk" id="bentuk-lurus" value="lurus" checked><label class="form-check-label" for="bentuk-lurus">Lurus</label></div>
+          <div class="form-check mb-0"><input type="radio" class="form-check-input" name="bentuk" id="bentuk-lingkar" value="lingkar"><label class="form-check-label" for="bentuk-lingkar">Melingkar</label></div>
+        </div>
+        <div class="d-flex flex-wrap column-gap-4" role="group" aria-label="Algoritma yang ditampilkan">
+          <div class="form-check mb-0"><input type="radio" class="form-check-input" name="algo" id="algo-both" value="both" checked><label class="form-check-label" for="algo-both">Adu keduanya</label></div>
+          <div class="form-check mb-0"><input type="radio" class="form-check-input" name="algo" id="algo-iteratif" value="iteratif"><label class="form-check-label" for="algo-iteratif">Iteratif</label></div>
+          <div class="form-check mb-0"><input type="radio" class="form-check-input" name="algo" id="algo-rekursif" value="rekursif"><label class="form-check-label" for="algo-rekursif">Rekursif</label></div>
+        </div>
+        </div>
+      </div>
+      <p><span data-ringkas></span> <span data-arti></span> <a id="ubahData" href="#data">Ubah data</a></p>
+
+      <!-- Kontrol putar hanya menempel selama grafik terlihat, sehingga tidak menutupi daftar judul. -->
+      <div>
+        <p id="bacaBatang" class="text-truncate mb-2" role="status"></p>
+        <div id="panggung" class="row g-4 g-lg-5" tabindex="0" role="group" aria-label="Animasi pengurutan. Panah kiri dan kanan untuk melangkah, spasi untuk memutar.">
+          <article id="jalur-iteratif" class="col-md-6">
+            <div>
+              <div class="d-flex flex-wrap justify-content-between gap-3">
+                <div style="flex:1 1 7rem">
+                  <h3 class="h4 d-flex align-items-center gap-2 mb-0"><span class="d-inline-block rounded-circle bg-iteratif p-2" aria-hidden="true"></span>Iteratif</h3>
+                  <p class="small mb-0">blok 1, 2, 4, ... dari bawah ke atas</p>
+                </div>
+                <dl class="d-flex gap-3 gap-sm-4 mb-0 text-end small">
+                  <div><dt class="fw-normal">Perbandingan</dt><dd id="banding-iteratif" class="fs-4 fw-bold lh-1 mb-0 angka">0</dd></div>
+                  <div><dt class="fw-normal">Ukuran blok</dt><dd id="tahap-iteratif" class="fs-4 fw-bold lh-1 mb-0 angka">-</dd></div>
+                </dl>
+              </div>
+              <div class="position-relative mt-3" style="height:var(--tinggi,clamp(170px,100vh - 487px,250px));container-type:size">
+                <svg id="rentang-iteratif" class="position-absolute top-0 start-0 w-100 h-100 overflow-visible" fill="none" aria-hidden="true"></svg>
+                <div id="batang-iteratif" class="position-relative h-100" role="img"></div>
+              </div>
+              <ul id="legenda-iteratif" class="list-unstyled d-flex flex-wrap small mt-3 mb-3" style="column-gap:12px"></ul>
+              <div class="d-flex flex-wrap justify-content-between align-items-baseline column-gap-3 mb-2"><h4 class="h6 mb-0">Peta penggabungan</h4><p class="small mb-0">Tunjuk atau klik satu pertemuan. Makin tebal, makin banyak datanya.</p></div>
+              <div id="peta-iteratif" class="position-relative"></div>
+            </div>
+          </article>
+          <article id="jalur-rekursif" class="col-md-6">
+            <div>
+              <div class="d-flex flex-wrap justify-content-between gap-3">
+                <div style="flex:1 1 7rem">
+                  <h3 class="h4 d-flex align-items-center gap-2 mb-0"><span class="d-inline-block rounded-circle bg-rekursif p-2" aria-hidden="true"></span>Rekursif</h3>
+                  <p class="small mb-0">belah dua, lalu gabung kembali</p>
+                </div>
+                <dl class="d-flex gap-3 gap-sm-4 mb-0 text-end small">
+                  <div><dt class="fw-normal">Perbandingan</dt><dd id="banding-rekursif" class="fs-4 fw-bold lh-1 mb-0 angka">0</dd></div>
+                  <div><dt class="fw-normal">Kedalaman</dt><dd id="tahap-rekursif" class="fs-4 fw-bold lh-1 mb-0 angka">-</dd></div>
+                </dl>
+              </div>
+              <div class="position-relative mt-3" style="height:var(--tinggi,clamp(170px,100vh - 487px,250px));container-type:size">
+                <svg id="rentang-rekursif" class="position-absolute top-0 start-0 w-100 h-100 overflow-visible" fill="none" aria-hidden="true"></svg>
+                <div id="batang-rekursif" class="position-relative h-100" role="img"></div>
+              </div>
+              <ul id="legenda-rekursif" class="list-unstyled d-flex flex-wrap small mt-3 mb-3" style="column-gap:12px"></ul>
+              <div class="d-flex flex-wrap justify-content-between align-items-baseline column-gap-3 mb-2"><h4 class="h6 mb-0">Peta penggabungan</h4><p class="small mb-0">Tunjuk atau klik satu pertemuan. Makin tebal, makin banyak datanya.</p></div>
+              <div id="peta-rekursif" class="position-relative"></div>
+            </div>
+          </article>
+        </div>
+
+        <div class="sticky-bottom bg-body-tertiary border-top border-2 border-primary mt-3 py-2" style="box-shadow:0 -10px 8px 6px var(--bs-tertiary-bg)" role="group" aria-label="Kontrol pemutaran">
+          <div class="row gx-4 gy-1 align-items-center">
+            <div class="col-12 col-md-auto d-flex justify-content-center gap-1">
+              <button id="awal" type="button" class="btn btn-light px-0" style="width:min(46px,12vw)" aria-label="Ke awal"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-awal"/></svg></button>
+              <button id="prev" type="button" class="btn btn-light px-0" style="width:min(46px,12vw)" aria-label="Mundur satu langkah"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-mundur"/></svg></button>
+              <button id="putar" type="button" class="btn btn-primary text-nowrap px-2 px-sm-4" style="min-width:min(9.25rem,36vw)"><svg class="me-1" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-putar"/></svg><span>Putar</span></button>
+              <button id="next" type="button" class="btn btn-light px-0" style="width:min(46px,12vw)" aria-label="Maju satu langkah"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-maju"/></svg></button>
+              <button id="akhir" type="button" class="btn btn-light px-0" style="width:min(46px,12vw)" aria-label="Ke akhir"><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-akhir"/></svg></button>
+            </div>
+            <div class="col-12 col-md d-flex align-items-center gap-3">
+              <input id="geser" type="range" class="form-range" min="0" value="0" aria-label="Posisi langkah">
+              <output id="posisi" class="small fw-semibold text-nowrap angka" for="geser"></output>
+            </div>
+            <div class="col-12 col-xl-auto d-flex align-items-center justify-content-center gap-2 small">
+              <label class="fw-semibold text-nowrap" for="speedMs">Jeda tiap langkah</label>
+              <input id="speedMs" type="number" class="form-control form-control-sm w-auto border-0 border-bottom border-2 border-secondary bg-transparent angka" min="1" max="2000" value="300">
+              <span>ms</span>
+              <span class="d-none d-sm-inline ms-2">Cepat</span>
+              <input id="speed" type="range" class="form-range" min="1" max="2000" value="300" aria-label="Geser jeda tiap langkah dalam milidetik">
+              <span class="d-none d-sm-inline">Lambat</span>
+              <span class="d-none d-sm-block ms-2"><button id="penuh" type="button" class="btn btn-light" aria-label="Layar penuh" title="Layar penuh" hidden><svg width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-penuh"/></svg></button></span>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="col-lg-5">
-        <div class="pratinjau">
-          <div class="d-flex justify-content-between align-items-baseline">
-            <h2 class="m-0">Data kamu sekarang</h2>
-            <span id="ringkasData" class="redup small" role="status"></span>
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-5 mb-3">
+        <h3 class="mb-0">Judul yang sedang digabung</h3>
+        <div id="pilihRinci" class="d-flex gap-4" role="group" aria-label="Rincian untuk algoritma">
+          <div class="form-check mb-0"><input type="radio" class="form-check-input" name="rinci" id="rinci-iteratif" value="iteratif" checked><label class="form-check-label" for="rinci-iteratif">Iteratif</label></div>
+          <div class="form-check mb-0"><input type="radio" class="form-check-input" name="rinci" id="rinci-rekursif" value="rekursif"><label class="form-check-label" for="rinci-rekursif">Rekursif</label></div>
+        </div>
+      </div>
+      <p id="rinciKosong" class="mb-0">Belum ada yang digabung. Tekan Putar, atau maju satu langkah.</p>
+      <div id="rinci" class="row g-3 d-none">
+        <div class="col-md-4"><h4 class="h5">Bagian kiri</h4><ul id="daftarKiri" class="list-unstyled mb-0"></ul></div>
+        <div class="col-md-4"><h4 class="h5">Bagian kanan</h4><ul id="daftarKanan" class="list-unstyled mb-0"></ul></div>
+        <div class="col-md-4"><h4 class="h5">Hasil gabungan</h4><ul id="daftarGabung" class="list-unstyled mb-0"></ul></div>
+      </div>
+
+      <h3 class="mt-5 pt-4">Semua <span data-info="jumlah"></span> judul sekaligus</h3>
+      <p class="col-lg-9">Satu titik adalah satu judul: makin jauh dari garis tengah, makin baru tanggalnya. Iteratif menyapu seluruh data berulang kali dengan blok yang makin besar, sedangkan rekursif menuntaskan separuh kiri lebih dulu. Hasil akhirnya sama.</p>
+      <div class="d-flex justify-content-between align-items-end gap-2 mb-2"><h4 class="h5 d-flex align-items-center gap-2 mb-0"><span class="d-inline-block rounded-circle bg-iteratif p-2" aria-hidden="true"></span>Iteratif</h4><span id="lautTeks-iteratif" class="small angka text-end">belum terurut</span></div>
+      <div class="position-relative">
+        <canvas id="laut" class="d-block w-100" style="height:clamp(280px,54vh,460px);cursor:crosshair;touch-action:pan-y" role="img" aria-label="Semua judul berita sebagai titik, dari acak sampai terurut menurut tanggal. Iteratif di atas garis tengah, rekursif di bawahnya."></canvas>
+        <div id="lautBulan" class="position-absolute top-0 start-0 w-100 h-100 d-flex small fw-semibold" style="pointer-events:none;opacity:0;transition:opacity .6s" aria-hidden="true"></div>
+      </div>
+      <div class="d-flex justify-content-between align-items-start gap-2 mt-2"><h4 class="h5 d-flex align-items-center gap-2 mb-0"><span class="d-inline-block rounded-circle bg-rekursif p-2" aria-hidden="true"></span>Rekursif</h4><span id="lautTeks-rekursif" class="small angka text-end">belum terurut</span></div>
+      <div class="d-flex align-items-center gap-3 mt-3">
+        <button id="lautPutar" type="button" class="btn btn-primary text-nowrap" style="min-width:8.5rem"><svg class="me-1" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-putar"/></svg><span>Putar</span></button>
+        <input id="lautGeser" type="range" class="form-range" min="0" max="1" step="any" value="0" aria-label="Kemajuan pengurutan semua judul">
+      </div>
+      <p class="mt-3 mb-0 ruang-3 ruang-lg-2"><span id="bacaLaut">Tunjuk satu titik untuk membaca judulnya, klik untuk mengikutinya.</span><span id="letakLaut" class="d-block small angka"></span></p>
+    </div>
+  </section>
+
+  <!-- 5. Hasil -->
+  <section id="hasil" class="py-5 py-lg-6" aria-labelledby="judulHasil">
+    <div class="container-xxl px-3 px-md-4">
+      <h2 id="judulHasil" class="font-judul">Hasil urutan</h2>
+      <p class="mb-4"><span data-ringkas></span> <a href="#data">Ubah data</a></p>
+      <div class="row g-4 g-lg-5">
+        <div class="col-lg-7">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h3 class="h4 mb-0">Perjalanan tiap judul</h3>
+            <div class="d-flex gap-4" role="group" aria-label="Algoritma pada grafik perjalanan">
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="jalan" id="jalan-iteratif" value="iteratif" checked><label class="form-check-label" for="jalan-iteratif">Iteratif</label></div>
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="jalan" id="jalan-rekursif" value="rekursif"><label class="form-check-label" for="jalan-rekursif">Rekursif</label></div>
+            </div>
           </div>
-          <div id="miniBar" class="mini" role="img" aria-label="Bentuk data"></div>
-          <ul id="cuplikan" class="cuplikan"></ul>
-          <a href="#proses" class="btn btn-utama btn-lg w-100">Lihat cara mengurutkannya</a>
+          <p class="mb-3">Satu garis adalah satu judul, dari posisi awalnya di kiri sampai posisi akhirnya di kanan. Klik garis atau judul di daftar untuk mengikutinya.</p>
+          <div id="jalanan" class="position-relative" role="img"></div>
+          <p id="bacaJalan" class="mt-2 mb-0 ruang-3 ruang-sm-2" role="status"></p>
         </div>
+        <div class="col-lg-5">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h3 class="h4 mb-0">Daftar judul</h3>
+            <div class="d-flex gap-4" role="group" aria-label="Tampilan urutan">
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="urut" id="urut-asal" value="asal"><label class="form-check-label" for="urut-asal">Sebelum</label></div>
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="urut" id="urut-urut" value="urut" checked><label class="form-check-label" for="urut-urut">Sesudah</label></div>
+            </div>
+          </div>
+          <label class="visually-hidden" for="saring">Saring judul</label>
+          <input id="saring" type="search" class="form-control border-0 border-bottom border-2 border-secondary bg-transparent px-0" placeholder="Saring judul, misalnya jakarta" autocomplete="off">
+          <p id="jumlahHasil" class="small my-2" role="status"></p>
+          <ol id="urutan" class="list-group list-group-flush border-top border-bottom overflow-auto" tabindex="0" aria-label="Daftar judul. Panah atas dan bawah untuk berpindah, Enter untuk mengikuti."></ol>
+        </div>
+      </div>
+
+      <h3 class="mt-5">Perbandingan pada data ini</h3>
+      <div class="table-responsive"><table id="ringkas" class="table angka mb-0" style="table-layout:fixed"></table></div>
+    </div>
+  </section>
+
+  <!-- 6. Adu waktu -->
+  <section id="waktu" class="py-5 py-lg-6 bg-body-tertiary" aria-labelledby="judulWaktu">
+    <div class="container-xxl px-3 px-md-4">
+      <h2 id="judulWaktu" class="font-judul">Adu waktu</h2>
+      <form id="formUkur">
+      <div class="row g-4 g-lg-5">
+        <div class="col-lg-7">
+          <p>Go mengukur kedua algoritma pada data dari sumber dan urutan yang dipilih di <a href="#data">bagian Data</a>. Tiap ukuran diuji pada best case (sudah terurut), average case (acak), worst case (perbandingan terbanyak), dan data terbalik.</p>
+          <fieldset class="mb-4">
+            <legend class="h5 mb-2">Algoritma yang diuji</legend>
+            <div class="d-flex flex-wrap column-gap-4 row-gap-1">
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="algoUji" id="uji-both" value="both" checked><label class="form-check-label" for="uji-both">Adu keduanya</label></div>
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="algoUji" id="uji-iteratif" value="iteratif"><label class="form-check-label" for="uji-iteratif">Iteratif saja</label></div>
+              <div class="form-check mb-0"><input type="radio" class="form-check-input" name="algoUji" id="uji-rekursif" value="rekursif"><label class="form-check-label" for="uji-rekursif">Rekursif saja</label></div>
+            </div>
+          </fieldset>
+          <label class="h5 mb-1" for="sizes">Ukuran data yang diuji</label>
+          <p id="bantuSizes" class="small mb-2">Pisahkan dengan koma. Maksimal 91000 untuk berita, 78000 untuk buku, 169000 untuk gabungan.</p>
+          <input id="sizes" class="form-control border-0 border-bottom border-2 border-secondary bg-transparent px-0 angka" value="1,10,20,50,100,200,500,1000,2000,5000,10000" autocomplete="off" aria-describedby="bantuSizes">
+          <div class="nav nav-underline mt-1" style="--bs-nav-underline-gap:1.25rem" role="group" aria-label="Daftar ukuran siap pakai">
+            <button type="button" class="nav-link fw-semibold" data-sizes="100,1000,5000,10000">Singkat</button>
+            <button type="button" class="nav-link fw-semibold" data-sizes="1,10,20,50,100,200,500,1000,2000,5000,10000">Sampai 10.000</button>
+            <button type="button" class="nav-link fw-semibold" data-sizes="100,1000,5000,10000,20000,30000,40000,50000">Sampai 50.000</button>
+          </div>
+        </div>
+        <div class="col-lg-5">
+          <h3 class="h4">Cara membaca hasilnya</h3>
+          <ul class="mb-0">
+            <li class="mb-2"><strong>Bentuk garis</strong> menunjukkan kompleksitasnya. Kalau mengikuti garis titik-titik, waktunya tumbuh sebanding n log n.</li>
+            <li class="mb-2"><strong>Jarak antargaris</strong> menunjukkan beda biaya per langkah. Selisih beberapa persen bisa berbalik saat diukur ulang, jadi belum berarti satu versi lebih baik.</li>
+            <li class="mb-2"><strong>Balapan</strong> di bawah tiap grafik menunjukkan sejauh apa tiap garis bergerak saat yang tercepat selesai.</li>
+            <li><strong>Kolom ns ÷ n·log₂ n</strong> yang hampir tetap pada n besar juga berarti cocok dengan n log n. Pada n kecil angkanya lebih tinggi karena ada biaya awal, misalnya menyiapkan buffer.</li>
+          </ul>
+        </div>
+      </div>
+      <div id="bilahUji" class="d-flex flex-wrap align-items-center gap-3 gap-md-4 pt-3 mt-4">
+        <button id="ukur" type="submit" class="btn btn-primary btn-lg" style="min-width:8.5rem">Mulai adu</button>
+        <div style="flex:1 1 16rem">
+          <p id="status" class="mb-2 ruang-2 ruang-lg-1" role="status">Tiap ukuran diukur 5 kali, diambil nilai tengahnya.</p>
+          <div class="progress overflow-visible" role="progressbar" aria-label="Kemajuan pengukuran"><div id="kemajuan" class="progress-bar position-relative overflow-visible"><span class="position-absolute top-50 start-100 translate-middle rounded-circle bg-primary" style="width:14px;height:14px"></span></div></div>
+        </div>
+      </div>
+      </form>
+
+      <div id="hasilUkur" class="mt-4 d-none">
+        <div class="row g-4 g-lg-5 align-items-center mb-4">
+          <div class="col-lg">
+            <p id="putusan" class="fs-4 fw-semibold mb-3 ruang-3 ruang-sm-2" style="text-wrap:balance"></p>
+            <div class="d-flex align-items-center gap-3 mb-3">
+              <label class="fw-semibold text-nowrap angka" style="min-width:11rem" for="nUji">Baca pada <output id="nUjiVal" for="nUji"></output> data</label>
+              <input id="nUji" type="range" class="form-range" min="0" max="0" value="0">
+            </div>
+            <div class="d-flex flex-wrap gap-4">
+              <div class="form-check form-switch mb-0"><input id="pakaiTeori" class="form-check-input" type="checkbox" role="switch" checked><label class="form-check-label" for="pakaiTeori">Garis teori</label></div>
+              <div class="form-check form-switch mb-0"><input id="pakaiLog" class="form-check-input" type="checkbox" role="switch"><label class="form-check-label" for="pakaiLog">Skala logaritma</label></div>
+            </div>
+          </div>
+          <div id="selisih" class="col-lg-6"></div>
+        </div>
+        <div id="grafikUji" class="row gx-4 gx-lg-5 gy-5"></div>
+        <p class="small mt-4">Garis titik-titik = c · n · log₂ n, dengan c dihitung dari data tiap grafik. Makin dekat titik hasil ukur ke garis itu, makin cocok dengan O(n log n). Dasarnya: iteratif = ⌈log₂ n⌉ putaran × n data, rekursif = <span class="text-nowrap">T(n) = 2T(n/2) + n.</span></p>
+
+        <h3 class="mt-5">Tabel running time</h3>
+        <ul id="tabUji" class="nav nav-underline mb-3" style="--bs-nav-underline-gap:1.25rem" role="tablist"></ul>
+        <div id="tabelUji" class="tab-content"></div>
       </div>
     </div>
   </section>
 
-  <!-- 2. Proses -->
-  <section id="proses" class="halaman" aria-labelledby="judulProses" hidden>
-    <div class="kepala-hal">
-      <h1 id="judulProses">Lihat prosesnya</h1>
-      <div class="pil" role="group" aria-label="Algoritma">
-        <label><input type="radio" name="algo" value="both" checked><span>Adu keduanya</span></label>
-        <label><input type="radio" name="algo" value="iteratif"><span>Iteratif</span></label>
-        <label><input type="radio" name="algo" value="rekursif"><span>Rekursif</span></label>
-      </div>
-    </div>
-    <ul class="legenda">
-      <li><i class="belum"></i>Belum digabung</li>
-      <li><i class="kiri"></i>Dari bagian kiri</li>
-      <li><i class="kanan"></i>Dari bagian kanan</li>
-      <li><i class="selesai"></i>Selesai</li>
-      <li id="legendaCocok" class="d-none"><i class="cocok"></i>Judul memuat kata kunci</li>
-    </ul>
-    <p id="artiTinggi" class="redup small"></p>
+  <!-- 7. Analisis -->
+  <section id="analisis" class="py-5 py-lg-6" aria-labelledby="judulAnalisis">
+    <div class="container-xxl px-3 px-md-4">
+      <h2 id="judulAnalisis" class="font-judul">Analisis kompleksitas</h2>
 
-    <!-- Kontrol putar hanya menempel selama grafik terlihat, sehingga tidak menutupi daftar judul. -->
-    <div>
-    <div id="panggung" class="panggung">
-      <article class="jalur iter" id="jalur-iteratif">
-        <div class="jalur-kepala">
-          <h2>Iteratif <small>blok 1, 2, 4, ... dari bawah ke atas</small></h2>
-          <dl><div><dt>Perbandingan</dt><dd id="banding-iteratif">0</dd></div><div><dt id="labelTahap-iteratif">Ukuran blok</dt><dd id="tahap-iteratif">-</dd></div></dl>
+      <h3 class="mt-4">Best, average, dan worst case</h3>
+      <p class="col-lg-9">Jumlah penggabungan selalu sama. Yang berbeda adalah jumlah perbandingan di tiap penggabungan. Contoh 8 berita, angka 1 berarti tanggal paling lama:</p>
+      <div class="row g-4 g-lg-5 mt-0">
+        <div class="col-lg-7">
+          <h4>Susun sendiri 8 berita</h4>
+          <p>Geser satu angka ke tempat lain, klik dua angka untuk menukarnya, atau pilih susunan siap pakai.</p>
+          <div class="nav nav-underline mb-4" style="--bs-nav-underline-gap:1.25rem" role="group" aria-label="Susunan siap pakai">
+            <button type="button" class="nav-link fw-semibold" data-susun="terbaik">Best case</button>
+            <button type="button" class="nav-link fw-semibold" data-susun="rata">Average case</button>
+            <button type="button" class="nav-link fw-semibold" data-susun="terburuk">Worst case</button>
+            <button type="button" class="nav-link fw-semibold" data-susun="terbalik">Terbalik</button>
+          </div>
+          <!-- Baris teratas bisa digeser. Benangnya turun melewati tiga putaran sampai terurut. -->
+          <div id="susun" class="d-flex position-relative z-1" role="group" aria-label="Susunan 8 berita"></div>
+          <div id="jejakSusun" role="img"></div>
+          <p id="totalSusun" class="h4 mt-3 angka" role="status"></p>
+          <p class="small mb-0">Satu titik = satu perbandingan. Titik yang kosong tidak diperlukan, karena salah satu bagian sudah habis dan sisanya tinggal disalin.</p>
         </div>
-        <div class="kotak"><div id="rentang-iteratif" class="rentang"></div><div id="batang-iteratif" class="batang" role="img"></div></div>
-        <h3 class="peta-judul">Peta penggabungan (klik kotak untuk melompat)</h3>
-        <p class="peta-arti"><span><i></i>Belum</span><span><i class="sudah"></i>Sudah</span><span><i class="kini"></i>Sedang digabung</span><span>Kotak lebar = data lebih banyak</span></p>
-        <div id="peta-iteratif" class="peta"></div>
-      </article>
-      <article class="jalur rek" id="jalur-rekursif">
-        <div class="jalur-kepala">
-          <h2>Rekursif <small>belah dua, lalu gabung dari atas ke bawah</small></h2>
-          <dl><div><dt>Perbandingan</dt><dd id="banding-rekursif">0</dd></div><div><dt id="labelTahap-rekursif">Kedalaman</dt><dd id="tahap-rekursif">-</dd></div></dl>
-        </div>
-        <div class="kotak"><div id="rentang-rekursif" class="rentang"></div><div id="batang-rekursif" class="batang" role="img"></div></div>
-        <h3 class="peta-judul">Peta penggabungan (klik kotak untuk melompat)</h3>
-        <p class="peta-arti"><span><i></i>Belum</span><span><i class="sudah"></i>Sudah</span><span><i class="kini"></i>Sedang digabung</span><span>Kotak lebar = data lebih banyak</span></p>
-        <div id="peta-rekursif" class="peta"></div>
-      </article>
-    </div>
-
-    <div class="dok" role="group" aria-label="Kontrol pemutaran">
-      <button id="awal" type="button" class="btn btn-ikon" aria-label="Ke awal"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM19 5v14L9 12z"/></svg></button>
-      <button id="prev" type="button" class="btn btn-ikon" aria-label="Mundur satu langkah"><svg viewBox="0 0 24 24"><path d="M17 5v14L6 12z"/></svg></button>
-      <button id="putar" type="button" class="btn btn-putar" aria-label="Putar"><svg viewBox="0 0 24 24"><path class="ikon-putar" d="M8 5v14l11-7z"/><path class="ikon-jeda" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
-      <button id="next" type="button" class="btn btn-ikon" aria-label="Maju satu langkah"><svg viewBox="0 0 24 24"><path d="M7 5v14l11-7z"/></svg></button>
-      <button id="akhir" type="button" class="btn btn-ikon" aria-label="Ke akhir"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM5 5l10 7-10 7z"/></svg></button>
-      <div class="dok-geser">
-        <input id="geser" type="range" class="form-range" min="0" value="0" aria-label="Posisi langkah">
-        <output id="posisi"></output>
-      </div>
-      <div class="dok-cepat">
-        <label for="speedMs">Jeda<span class="panjang"> tiap langkah</span></label>
-        <input id="speedMs" type="number" class="form-control" min="1" max="2000" value="300">
-        <span>ms</span>
-        <span class="panjang">Cepat</span>
-        <input id="speed" type="range" class="form-range" min="1" max="2000" value="300" aria-label="Geser jeda tiap langkah dalam milidetik">
-        <span class="panjang">Lambat</span>
-      </div>
-    </div>
-    </div>
-
-    <div class="gabung">
-      <div class="kepala-hal">
-        <h2 class="m-0">Judul yang sedang digabung</h2>
-        <div id="pilihRinci" class="pil kecil" role="group" aria-label="Rincian untuk algoritma">
-          <label><input type="radio" name="rinci" value="iteratif" checked><span>Iteratif</span></label>
-          <label><input type="radio" name="rinci" value="rekursif"><span>Rekursif</span></label>
+        <div class="col-lg-5">
+          <h4>Semua <span data-info="susunan"></span> susunan</h4>
+          <p>Dikelompokkan menurut jumlah perbandingannya. Klik satu baris untuk melihat contohnya.</p>
+          <div id="semuaSusun" role="group" aria-label="Banyaknya susunan menurut jumlah perbandingan"></div>
+          <p id="bacaSemua" class="small mt-3 mb-0" role="status"></p>
         </div>
       </div>
-      <p id="rinciKosong" class="redup">Belum ada yang digabung. Tekan tombol putar di bawah.</p>
-      <div id="rinci" class="row g-3">
-        <div class="col-md-4"><h3>Bagian kiri</h3><ul id="daftarKiri" class="kepingan"></ul></div>
-        <div class="col-md-4"><h3>Bagian kanan</h3><ul id="daftarKanan" class="kepingan"></ul></div>
-        <div class="col-md-4"><h3>Hasil gabungan</h3><ul id="daftarGabung" class="kepingan"></ul></div>
-      </div>
-    </div>
-  </section>
 
-  <!-- 3. Adu waktu -->
-  <section id="waktu" class="halaman" aria-labelledby="judulWaktu" hidden>
-    <div class="kepala-hal">
-      <h1 id="judulWaktu">Adu waktu</h1>
-      <a href="#data" id="chipData" class="chip-data"></a>
-    </div>
-    <form id="formUkur" class="panel">
-      <div class="pil mb-3" role="group" aria-label="Algoritma yang diuji">
-        <label><input type="radio" name="algoUji" value="both" checked><span>Adu keduanya</span></label>
-        <label><input type="radio" name="algoUji" value="iteratif"><span>Iteratif saja</span></label>
-        <label><input type="radio" name="algoUji" value="rekursif"><span>Rekursif saja</span></label>
+      <p class="col-lg-9 mt-5 mb-0">Gabungan terakhir pada ketiga kasus: manik gelap berasal dari bagian kiri, manik terang dari bagian kanan. Benang utuh berarti dibandingkan, benang titik-titik berarti disalin langsung.</p>
+      <div class="row g-4 g-lg-5 mt-0">
+        <div class="col-lg-4">
+          <div data-asal="terbaik" class="mb-3"></div>
+          <h4 class="mb-1">Best case</h4><p>data sudah terurut</p>
+          <p>Seluruh bagian kiri lebih kecil dari bagian kanan. Begitu kiri habis, kanan tinggal disalin, jadi kira-kira hanya separuh yang dibandingkan.</p>
+          <p class="mb-0"><strong>Sekitar ½ n log₂ n perbandingan, <span class="text-nowrap">Θ(n log n)</span></strong></p>
+        </div>
+        <div class="col-lg-4">
+          <div data-asal="rata" class="mb-3"></div>
+          <h4 class="mb-1">Average case</h4><p>data acak</p>
+          <p>Isi kiri dan kanan bercampur. Biasanya hanya sedikit data tersisa yang bisa disalin tanpa dibandingkan, jadi jumlahnya mendekati worst case.</p>
+          <p class="mb-0"><strong>Sekitar n log₂ n − 1,25n perbandingan, <span class="text-nowrap">Θ(n log n)</span></strong></p>
+        </div>
+        <div class="col-lg-4">
+          <div data-asal="terburuk" class="mb-3"></div>
+          <h4 class="mb-1">Worst case</h4><p>kiri dan kanan berselang-seling</p>
+          <p>Dua data terbesar selalu berada di sisi yang berbeda, sehingga menggabungkan m data selalu perlu m − 1 perbandingan.</p>
+          <p class="mb-0"><strong>n⌈log₂ n⌉ − 2<sup>⌈log₂ n⌉</sup> + 1 perbandingan (rekursif), <span class="text-nowrap">Θ(n log n)</span></strong></p>
+        </div>
       </div>
-      <label class="form-label" for="sizes">Ukuran data yang diuji (maksimal 91000 untuk berita, 78000 untuk buku, 169000 untuk gabungan). Tiap ukuran diuji pada tiga kondisi: terbaik (sudah terurut), rata-rata (acak), terburuk (terbalik).</label>
-      <div class="d-flex flex-wrap gap-2">
-        <input id="sizes" class="form-control flex-grow-1 w-auto" value="1,10,20,50,100,200,500,1000,2000,5000,10000">
-        <button id="ukur" type="submit" class="btn btn-utama px-4">Mulai adu</button>
+
+      <p id="ketKasus" class="mt-5 mb-0">Jumlah perbandingan untuk 10.000 data dengan nilai unik, dihitung langsung oleh kedua algoritma. Sebagai patokan, n log₂ n = <span data-info="patokan"></span>, yaitu panjang batang yang penuh.</p>
+      <div class="table-responsive" tabindex="0" role="region" aria-label="Tabel jumlah perbandingan">
+        <table class="table angka" style="table-layout:fixed;min-width:32rem" aria-describedby="ketKasus">
+          <thead><tr><th scope="col">Algoritma</th><th scope="col" class="text-end">Best case</th><th scope="col" class="text-end">Average case</th><th scope="col" class="text-end">Worst case</th></tr></thead>
+          <tbody id="tabelKasus"></tbody>
+        </table>
       </div>
-      <div class="cepat-n mt-2" role="group" aria-label="Daftar ukuran siap pakai">
-        <button type="button" data-sizes="1,10,20,50,100,200,500,1000,2000,5000,10000">Sampai 10.000</button>
-        <button type="button" data-sizes="100,1000,5000,10000,20000,30000,40000,50000">Sampai 50.000</button>
+      <p class="col-lg-9"><strong>Data terbalik bukan worst case.</strong> Seluruh bagian kanan lebih kecil dari bagian kiri, sehingga kanan cepat habis dan sisanya langsung disalin. Bebannya mirip best case. Worst case di sini dihitung dari jumlah perbandingan, jadi waktunya belum tentu paling lama.</p>
+
+      <h3 class="mt-5">Apa arti kompleksitas O(n log n)?</h3>
+      <div class="row g-4 g-lg-5">
+        <div class="col-lg-6">
+          <p>Kompleksitas menjelaskan <strong>seberapa cepat beban kerja bertambah saat data bertambah</strong>, bukan berapa detik programnya berjalan. Detik bergantung pada komputer, sedangkan laju pertumbuhan bergantung pada algoritmanya.</p>
+          <ul>
+            <li><strong>O</strong> (batas atas): pertumbuhannya tidak lebih cepat dari ini.</li>
+            <li><strong>Ω</strong> (batas bawah): pertumbuhannya tidak lebih lambat dari ini.</li>
+            <li><strong>Θ</strong> (batas ketat): batas atas dan bawahnya sama. Merge Sort Θ(n log n) pada semua kasus.</li>
+          </ul>
+          <p class="mb-0">Perannya di kasus ini: untuk <span data-info="jumlah"></span> berita, n log₂ n sekitar <strong data-info="nlogn"></strong> langkah, sedangkan algoritma n² perlu sekitar <strong data-info="kuadrat"></strong> langkah, yaitu <strong><span data-info="kali"></span> kali lebih banyak</strong>.</p>
+        </div>
+        <div class="col-lg-6">
+          <h4 class="h5">Pertumbuhan jumlah langkah, n = 2 sampai 50</h4>
+          <div id="grafikTumbuh" role="img" aria-label="Grafik pertumbuhan n, n log n, dan n kuadrat. Angkanya ada di tabel di bawah."></div>
+          <input id="nTumbuh" type="range" class="form-range" min="2" max="50" value="32" aria-label="Pilih jumlah data untuk dibaca">
+          <p id="bacaTumbuh" class="mb-0 angka ruang-2" role="status"></p>
+        </div>
       </div>
-    </form>
-
-    <div class="arena panel" aria-live="polite">
-      <p id="status" class="redup">Tekan Mulai adu. Tiap ukuran diukur 5 kali, diambil nilai tengahnya.</p>
-      <div class="progress" role="progressbar" aria-label="Kemajuan pengukuran"><div id="kemajuan" class="progress-bar"></div></div>
-      <div id="jalurUji-iteratif" class="lintasan iter"><span>Iteratif</span><div><i id="lari-iteratif"></i></div><output id="ms-iteratif">-</output></div>
-      <div id="jalurUji-rekursif" class="lintasan rek"><span>Rekursif</span><div><i id="lari-rekursif"></i></div><output id="ms-rekursif">-</output></div>
-      <p id="putusan" class="putusan"></p>
-    </div>
-
-    <div id="hasilUkur" class="d-none">
-      <div id="grafikUji" class="row g-3"></div>
-      <p id="catatanTeori" class="redup small mb-3"></p>
-      <div class="panel table-responsive"><table class="table table-hover mb-0"><caption class="visually-hidden">Running time per ukuran data</caption><thead id="head"></thead><tbody id="body"></tbody></table></div>
-    </div>
-  </section>
-
-  <!-- 4. Hasil -->
-  <section id="hasil" class="halaman" aria-labelledby="judulHasil" hidden>
-    <div class="kepala-hal">
-      <h1 id="judulHasil">Hasil urutan</h1>
-      <div class="pil" role="group" aria-label="Tampilan urutan">
-        <label><input type="radio" name="urut" value="asal"><span>Sebelum</span></label>
-        <label><input type="radio" name="urut" value="urut" checked><span>Sesudah</span></label>
+      <div class="row g-4 g-lg-5 mt-0 align-items-center">
+        <div class="col-lg-7"><div class="table-responsive" tabindex="0" role="region" aria-label="Tabel pertumbuhan jumlah langkah">
+          <table class="table table-hover align-middle angka mb-0">
+            <thead><tr><th scope="col" class="text-end">n</th><th scope="col" class="text-end">log₂ n</th><th scope="col" class="text-end">n log₂ n</th><th scope="col" class="text-end">n²</th><th scope="col" class="text-end">n² dibanding n log₂ n</th></tr></thead>
+            <tbody id="tabelTumbuh" style="cursor:pointer"></tbody>
+          </table>
+        </div></div>
+        <div class="col-lg-5">
+          <div id="luas" role="img"></div>
+          <p class="small mt-3 mb-0">Luas lingkaran = jumlah langkah. Klik satu baris tabel untuk mengganti n.</p>
+        </div>
       </div>
-    </div>
-    <div class="d-flex flex-wrap gap-3 align-items-center mb-3">
-      <input id="saring" type="search" class="form-control saring" placeholder="Saring judul..." aria-label="Saring judul">
-      <span id="jumlahHasil" class="redup small" role="status"></span>
-    </div>
-    <ol id="urutan" class="daftar"></ol>
-    <button id="lagi" type="button" class="btn btn-outline-secondary w-100">Tampilkan lebih banyak</button>
 
-    <h2>Perbandingan pada data ini</h2>
-    <div class="panel table-responsive"><table id="ringkas" class="table mb-0"></table></div>
+      <h3 class="mt-5">Dari mana n log n berasal?</h3>
+      <div class="mt-3 mb-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+          <h4 class="mb-0">Pohon penggabungan</h4>
+          <div class="d-flex flex-wrap column-gap-4" role="group" aria-label="Jumlah data pada pohon">
+            <div class="form-check mb-0"><input type="radio" class="form-check-input" name="pohon" id="pohon-8" value="8" checked><label class="form-check-label" for="pohon-8">n = 8</label></div>
+            <div class="form-check mb-0"><input type="radio" class="form-check-input" name="pohon" id="pohon-16" value="16"><label class="form-check-label" for="pohon-16">n = 16</label></div>
+            <div class="form-check mb-0"><input type="radio" class="form-check-input" name="pohon" id="pohon-32" value="32"><label class="form-check-label" for="pohon-32">n = 32</label></div>
+          </div>
+        </div>
+        <p>Satu benang adalah satu data. Dari atas ke bawah data dibelah dua sampai tersisa 1. Dari bawah ke atas digabung lagi, dan tiap tingkat selalu menyentuh n data. Klik satu tingkat untuk membacanya.</p>
+        <div id="pohon" class="position-relative" style="height:286px"></div>
+        <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+          <button id="pohonPutar" type="button" class="btn btn-primary text-nowrap flex-shrink-0" style="min-width:8.5rem"><svg class="me-1" width="20" height="20" fill="currentColor" aria-hidden="true"><use href="#i-putar"/></svg><span>Putar</span></button>
+          <p id="bacaPohon" class="mb-0 angka ruang-3 ruang-sm-2 ruang-xl-1" style="flex:1 1 18rem" role="status"></p>
+        </div>
+      </div>
+      <div class="row g-4 g-lg-5">
+        <article class="col-lg-6">
+          <div class="border-top border-4 border-iteratif pt-3 h-100">
+            <h4 class="d-flex align-items-center gap-2 mb-1"><span class="d-inline-block rounded-circle bg-iteratif p-2" aria-hidden="true"></span>Iteratif</h4>
+            <p>hitung putaran perulangannya</p>
+            <ol class="mb-0">
+              <li class="mb-1">Ukuran blok <code>w</code> = 1, 2, 4, ... sampai w ≥ n, jadi ada ⌈log₂ n⌉ putaran.</li>
+              <li class="mb-1">Tiap putaran menggabungkan seluruh data satu kali, biayanya paling banyak cn.</li>
+              <li class="mb-1">T(n) = cn × ⌈log₂ n⌉ = <strong>Θ(n log n)</strong>.</li>
+              <li>Contoh n = 8: blok 1, 2, 4 berarti 3 putaran × 8 data = 24 langkah.</li>
+            </ol>
+          </div>
+        </article>
+        <article class="col-lg-6">
+          <div class="border-top border-4 border-rekursif pt-3 h-100">
+            <h4 class="d-flex align-items-center gap-2 mb-1"><span class="d-inline-block rounded-circle bg-rekursif p-2" aria-hidden="true"></span>Rekursif</h4>
+            <p>selesaikan relasi rekurensinya</p>
+            <ol class="mb-0">
+              <li class="mb-1">T(1) = c, dan T(n) = 2T(n/2) + cn: dua masalah setengah ukuran, ditambah biaya menggabungkan.</li>
+              <li class="mb-1">Dijabarkan k kali: T(n) = 2<sup>k</sup> T(n/2<sup>k</sup>) + k·cn.</li>
+              <li class="mb-1">Berhenti saat n/2<sup>k</sup> = 1, yaitu k = log₂ n.</li>
+              <li class="mb-1">T(n) = cn + cn log₂ n = <strong>Θ(n log n)</strong>.</li>
+              <li>Contoh n = 8: tingkat 1 menggabungkan 8, tingkat 2 menggabungkan 4 + 4, tingkat 3 menggabungkan 2 + 2 + 2 + 2. Tiap tingkat 8 data, jadi 3 × 8 = 24 langkah.</li>
+            </ol>
+          </div>
+        </article>
+      </div>
+
+      <h3 class="mt-5">Iteratif atau rekursif?</h3>
+      <div class="table-responsive">
+        <table class="table">
+          <thead><tr><th scope="col">Aspek</th><th scope="col" class="text-nowrap"><span class="d-inline-block align-middle rounded-circle bg-iteratif p-2 me-1 me-sm-2" aria-hidden="true"></span>Iteratif</th><th scope="col" class="text-nowrap"><span class="d-inline-block align-middle rounded-circle bg-rekursif p-2 me-1 me-sm-2" aria-hidden="true"></span>Rekursif</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Kompleksitas waktu</th><td>Θ(n log n)</td><td>Θ(n log n)</td></tr>
+            <tr><th scope="row">Jumlah penggabungan</th><td>n − 1</td><td>n − 1</td></tr>
+            <tr><th scope="row">Pembagian data</th><td>Blok 1, 2, 4, ...; blok terakhir bisa jauh lebih kecil</td><td>Selalu dibelah sama besar (selisih paling banyak 1)</td></tr>
+            <tr><th scope="row">Memori tambahan</th><td>Buffer O(n)</td><td>Buffer O(n) dan call stack O(log n)</td></tr>
+            <tr><th scope="row">Kelebihan</th><td>Tanpa pemanggilan fungsi berulang</td><td>Kode mengikuti ide belah lalu gabung, sehingga lebih mudah dibuktikan</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="border-top border-4 border-primary pt-4 mt-5">
+        <h3>Kesimpulan</h3>
+        <p class="lead col-lg-10 mb-0">Kedua versi berada di kelas kompleksitas yang sama dan sama-sama cocok untuk mengurutkan berita. Perbedaan waktunya kecil (pada 10.000 data umumnya di bawah 10%) dan pemenangnya bisa berbalik saat diukur ulang. Versi iteratif sedikit lebih hemat memori karena tidak memakai call stack, sedangkan versi rekursif lebih ringkas dijelaskan.</p>
+      </div>
+
+      <h3 class="mt-5">Referensi</h3>
+      <ol class="col-lg-10 mb-0">
+        <li class="mb-1">T. H. Cormen, C. E. Leiserson, R. L. Rivest, dan C. Stein, <em>Introduction to Algorithms</em>, edisi ke-4. MIT Press, 2022.</li>
+        <li class="mb-1">R. Sedgewick dan K. Wayne, <em>Algorithms</em>, edisi ke-4. Addison-Wesley, 2011. Bagian 2.2 Mergesort: <a href="https://algs4.cs.princeton.edu/22mergesort/">algs4.cs.princeton.edu/22mergesort</a></li>
+        <li class="mb-1">Ibrahim, <em>Indonesian News Title</em>. Kaggle, 2021: <a class="text-break" href="https://www.kaggle.com/datasets/ibamibrahim/indonesian-news-title">kaggle.com/datasets/ibamibrahim/indonesian-news-title</a></li>
+        <li class="mb-1">Project Gutenberg, <em>Offline Catalogs and Feeds</em>: <a class="text-break" href="https://www.gutenberg.org/ebooks/offline_catalogs.html">gutenberg.org/ebooks/offline_catalogs.html</a></li>
+        <li>The Go Authors, <em>Package time: Monotonic Clocks</em>: <a href="https://pkg.go.dev/time">pkg.go.dev/time</a></li>
+      </ol>
+    </div>
   </section>
 </main>
 
-<div id="tip" class="tip" hidden></div>
+<script src="bootstrap.bundle.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

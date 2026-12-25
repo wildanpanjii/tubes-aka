@@ -45,13 +45,15 @@ func garisTeori(data []titik) []float64 {
 
 // tercepat mengembalikan algoritma yang waktunya paling kecil dan selisihnya dalam persen
 // terhadap yang paling lambat. Nama kosong jika seri atau hanya satu algoritma.
+// Selisih di bawah 0,05% juga dianggap seri, karena akan tertulis 0%.
 func tercepat(daftar []hasil) (string, float64) {
 	banding := func(a, b hasil) int { return cmp.Compare(a.Ms, b.Ms) }
 	a, b := slices.MinFunc(daftar, banding), slices.MaxFunc(daftar, banding)
-	if a.Ms == b.Ms {
+	selisih := 100 * (b.Ms - a.Ms) / b.Ms
+	if a.Ms == b.Ms || selisih < 0.05 {
 		return "", 0
 	}
-	return a.Algoritma, 100 * (b.Ms - a.Ms) / b.Ms
+	return a.Algoritma, selisih
 }
 
 // tinggiBatang menghitung tinggi batang animasi (0-100) untuk tiap ID.
@@ -61,8 +63,7 @@ func tinggiBatang(key string, data []Berita, c Pembanding) []float64 {
 	mergeSortIteratif(urut, c, nil)
 	tinggi := make([]float64, n)
 	if key != "tanggal" {
-		// Skor hampir selalu 0 atau 1, dan judul bukan angka, sehingga dipakai
-		// urutan akhir agar perpindahan tiap judul terlihat.
+		// Judul bukan angka, sehingga dipakai urutan akhir agar perpindahannya terlihat.
 		for pos, b := range urut {
 			tinggi[b.ID] = 100 * float64(n-pos) / float64(n)
 		}
@@ -82,11 +83,12 @@ func tinggiBatang(key string, data []Berita, c Pembanding) []float64 {
 	return tinggi
 }
 
-// GET /api/ukuran?daftar=1000,10,10 menghasilkan [10,1000]: terurut, tanpa kembar, yang bukan angka dilewati.
+// GET /api/ukuran?daftar=10.000,10,10 menghasilkan [10,10000]: terurut, tanpa kembar, yang bukan angka dilewati.
+// Titik pemisah ribuan boleh ditulis.
 func ukuran(w http.ResponseWriter, r *http.Request) {
 	daftar := []int{}
 	for s := range strings.SplitSeq(r.URL.Query().Get("daftar"), ",") {
-		if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil && n >= 1 {
+		if n, err := strconv.Atoi(strings.ReplaceAll(strings.TrimSpace(s), ".", "")); err == nil && n >= 1 {
 			daftar = append(daftar, n)
 		}
 	}

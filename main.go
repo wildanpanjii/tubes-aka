@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log"
+	"math/bits"
 	"net/http"
 	"os"
 	"runtime"
@@ -21,8 +22,10 @@ var static embed.FS
 
 var pembanding = map[string]Pembanding{
 	"tanggal": func(a, b Berita) int { return cmp.Compare(a.Tanggal, b.Tanggal) },
-	"kata":    func(a, b Berita) int { return cmp.Compare(b.Skor, a.Skor) },             // paling relevan dulu
 	"judul":   func(a, b Berita) int { return cmp.Compare(a.judulKecil, b.judulKecil) }, // abjad A-Z
+	"kata": func(a, b Berita) int { // yang memuat kata kunci dulu, lalu abjad A-Z
+		return cmp.Or(cmp.Compare(b.Skor, a.Skor), cmp.Compare(a.judulKecil, b.judulKecil))
+	},
 }
 
 // gabungan = berita Kaggle + katalog Gutenberg dijadikan satu sumber.
@@ -84,16 +87,23 @@ func run(w http.ResponseWriter, r *http.Request) {
 
 	kunciUkur.Lock()
 	defer kunciUkur.Unlock()
+	if r.Context().Err() != nil { // sudah dibatalkan selama menunggu giliran
+		return
+	}
 
 	data := buatData(q.Get("sumber"), n, 42)
 	beriSkor(data, q.Get("cari"))
 	susun(data, q.Get("kondisi"), c)
-	acuan := slices.Clone(data)
-	slices.SortStableFunc(acuan, c)
 
 	f := nLogN(n)
 	var daftar []hasil
 	for _, x := range nama {
+		if q.Get("kondisi") == "terburuk" { // susunannya berbeda untuk tiap algoritma
+			slices.SortStableFunc(data, c)
+			susunTerburuk(data, belah[x])
+		}
+		acuan := slices.Clone(data)
+		slices.SortStableFunc(acuan, c)
 		ms, terurut := ukur(algoritma[x], data, c)
 		banding := 0
 		algoritma[x](slices.Clone(data), hitung(c, &banding), nil) // di luar waktu ukur
@@ -116,6 +126,41 @@ func susun(data []Berita, kondisi string, c Pembanding) {
 	case "terbalik":
 		slices.SortStableFunc(data, func(a, b Berita) int { return c(b, a) })
 	}
+}
+
+// belah adalah titik tengah pada penggabungan terakhir n data.
+var belah = map[string]func(n int) int{
+	"iteratif": func(n int) int { return 1 << (bits.Len(uint(n-1)) - 1) }, // blok penuh terbesar: 1, 2, 4, ...
+	"rekursif": func(n int) int { return n / 2 },
+}
+
+// susunTerburuk menata a yang sudah terurut menjadi kasus terburuk Merge Sort, yaitu proses
+// merge yang dibalik: isi kiri dan kanan berselang-seling, sehingga tiap penggabungan n data
+// perlu n-1 perbandingan. Nilai kembar mengurangi jumlah itu, karena sisi kanan yang nilainya
+// sama dengan akhir sisi kiri langsung disalin; maka dari tiap pasangan yang kecil masuk kanan.
+func susunTerburuk(a []Berita, belah func(n int) int) {
+	n := len(a)
+	if n < 2 {
+		return
+	}
+	mid := belah(n)
+	kiri, kanan := make([]Berita, 0, mid), make([]Berita, 0, n-mid)
+	for i, b := range a {
+		sisa := n - i // dihitung dari belakang agar dua data terakhir selalu berbeda sisi
+		keKiri := sisa%2 == 1
+		if sisa > 2*min(mid, n-mid) { // kelebihan isi sisi yang lebih besar
+			keKiri = mid > n-mid
+		}
+		if keKiri {
+			kiri = append(kiri, b)
+		} else {
+			kanan = append(kanan, b)
+		}
+	}
+	copy(a, kiri)
+	copy(a[mid:], kanan)
+	susunTerburuk(a[:mid], belah)
+	susunTerburuk(a[mid:], belah)
 }
 
 // GET /api/data?n=14&seed=1&key=tanggal&kondisi=acak
@@ -150,6 +195,10 @@ func main() {
 	}
 	semua[gabungan] = slices.Concat(semua["kaggle"], semua["gutenberg"])
 	log.Printf("%s: %d judul", gabungan, len(semua[gabungan]))
+	// Dihitung sekarang, supaya halaman langsung terisi dan pengukuran waktu tidak terganggu.
+	laut()
+	semuaSusunan()
+	beritaUrut()
 	halaman, err := fs.Sub(static, "static")
 	if err != nil {
 		log.Fatal(err)
@@ -158,8 +207,12 @@ func main() {
 	http.HandleFunc("/api/run", run)
 	http.HandleFunc("/api/data", dataBerita)
 	http.HandleFunc("/api/simulasi", simulasi)
+	http.HandleFunc("/api/laut", lautBerita)
 	http.HandleFunc("/api/ukuran", ukuran)
 	http.HandleFunc("/api/teori", teori)
+	http.HandleFunc("/api/penjelasan", penjelasan)
+	http.HandleFunc("/api/jejak", jejakSusunan)
+	http.HandleFunc("/api/sebaran", sebaran)
 	port := cmp.Or(os.Getenv("PORT"), "8765")
 	log.Println("Buka http://localhost:" + port)
 	log.Fatal(http.ListenAndServe("127.0.0.1:"+port, nil))
