@@ -1,99 +1,141 @@
 package main
 
-import (
-	"encoding/csv"
-	"fmt"
-	"math/rand/v2"
-	"os"
-	"slices"
-	"strings"
-	"time"
-)
+import "strings"
 
-type sumber struct {
-	lokasi, unduh string
-	baca          func(baris []string) (b Berita, pakai bool, err error)
-	kolom         []string // awal baris judul, untuk memastikan filenya benar
+const benih = 42
+
+var versiSort = [2]string{"iteratif", "rekursif"}
+
+// berita berisi seluruh baris Kaggle. Sampel selalu disalin sebelum diubah.
+var berita []Berita
+
+// acakIndeks memilih n indeks berbeda dengan menukar satu posisi setiap langkah.
+// Benih yang sama menghasilkan sampel yang sama untuk kedua algoritma.
+func acakIndeks(total, n int, benih int64) []int {
+	var indeks []int
+	var i, j, temp int
+
+	indeks = make([]int, total)
+	for i = 0; i < total; i++ {
+		indeks[i] = i
+	}
+	for i = 0; i < n; i++ {
+		// Rumus Park-Miller menghasilkan bilangan acak semu dari benih positif.
+		benih = (16807 * benih) % 2147483647
+		j = i + int(benih%int64(total-i))
+		temp = indeks[i]
+		indeks[i] = indeks[j]
+		indeks[j] = temp
+	}
+	return indeks[:n]
 }
 
-var sumberData = map[string]sumber{
-	// date,url,title,category
-	"kaggle": {
-		lokasi: "data/indonesian-news-title.csv",
-		unduh:  "https://www.kaggle.com/datasets/ibamibrahim/indonesian-news-title",
-		kolom:  []string{"date", "url", "title", "category"},
-		baca: func(b []string) (Berita, bool, error) {
-			t, err := time.Parse("01/02/2006", b[0])
-			return Berita{Judul: b[2], Kategori: b[3], Tanggal: t.Unix()}, true, err
-		},
-	},
-	// Text#,Type,Issued,Title,Language,...; hanya yang bertipe Text (buku)
-	"gutenberg": {
-		lokasi: "data/pg_catalog.csv",
-		unduh:  "https://www.gutenberg.org/cache/epub/feeds/pg_catalog.csv",
-		kolom:  []string{"Text#", "Type", "Issued", "Title", "Language"},
-		baca: func(b []string) (Berita, bool, error) {
-			if b[1] != "Text" {
-				return Berita{}, false, nil
-			}
-			t, err := time.Parse("2006-01-02", b[2])
-			judul := strings.Join(strings.Fields(b[3]), " ") // judul bisa beberapa baris
-			return Berita{Judul: judul, Kategori: b[4], Tanggal: t.Unix()}, true, err
-		},
-	},
-}
+func buatData(n int, benih int64) []Berita {
+	var indeks []int
+	var data []Berita
+	var i int
 
-// semua berisi isi tiap dataset, diisi sekali saat program mulai.
-var semua = map[string][]Berita{}
-
-// muatCSV membaca satu dataset.
-func muatCSV(lokasi string, s sumber) ([]Berita, error) {
-	f, err := os.Open(lokasi)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	baris, err := csv.NewReader(f).ReadAll()
-	if err != nil {
-		return nil, err
-	}
-	if len(baris) < 2 || len(baris[0]) < len(s.kolom) || !slices.Equal(baris[0][:len(s.kolom)], s.kolom) {
-		return nil, fmt.Errorf("%s: kolomnya harus diawali %v", lokasi, s.kolom)
-	}
-	hasil := make([]Berita, 0, len(baris)-1)
-	for i, b := range baris[1:] {
-		berita, pakai, err := s.baca(b)
-		if err != nil {
-			return nil, fmt.Errorf("%s baris %d: %w", lokasi, i+2, err)
-		}
-		if pakai {
-			hasil = append(hasil, berita)
-		}
-	}
-	return hasil, nil
-}
-
-// buatData mengambil n berita acak (tanpa pengulangan). Seed yang sama memberi
-// data yang sama.
-func buatData(nama string, n int, seed uint64) []Berita {
-	asal := semua[nama]
-	r := rand.New(rand.NewPCG(seed, 42))
-	data := make([]Berita, n)
-	for i, j := range r.Perm(len(asal))[:n] {
-		data[i] = asal[j]
+	indeks = acakIndeks(len(berita), n, benih)
+	data = make([]Berita, n)
+	for i = 0; i < n; i++ {
+		data[i] = berita[indeks[i]]
 		data[i].ID = i
 	}
 	return data
 }
 
-// beriSkor mengisi relevansi (berapa kali kata kunci muncul di judul) dan judulKecil untuk urutan abjad.
+func siapkanData(n int, benih int64, kunci, cari, kondisi, versi string) []Berita {
+	var data []Berita
+
+	data = buatData(n, benih)
+	if kunci == "kata" {
+		beriSkor(data, cari)
+	}
+	susun(data, kondisi, kunci, versi)
+	return data
+}
+
+// I.S. Data berisi berita dengan judul asli.
+// F.S. Skor bernilai 1 jika judul memuat kata kunci dan 0 jika tidak.
 func beriSkor(data []Berita, cari string) {
+	var i int
+	var kecil string
+
 	cari = strings.ToLower(strings.TrimSpace(cari))
-	for i := range data {
+	for i = 0; i < len(data); i++ {
+		kecil = strings.ToLower(data[i].Judul)
+		data[i].judulKecil = strings.TrimLeft(kecil, " \t'\"#(“‘")
 		data[i].Skor = 0
-		data[i].judulKecil = strings.ToLower(data[i].Judul)
-		if cari != "" {
-			data[i].Skor = strings.Count(strings.ToLower(data[i].Judul), cari)
+		if cari != "" && strings.Contains(kecil, cari) {
+			data[i].Skor = 1
 		}
+	}
+}
+
+// I.S. Data berisi sampel acak.
+// F.S. Data sesuai kondisi awal dan ID menyatakan posisi sebelum pengujian.
+func susun(data []Berita, kondisi, kunci, versi string) {
+	var i, j int
+	var temp Berita
+
+	if kondisi != "acak" {
+		urutkan(data, "iteratif", kunci, nil)
+	}
+	if kondisi == "terbalik" {
+		for i = 0; i < len(data)/2; i++ {
+			j = len(data) - 1 - i
+			temp = data[i]
+			data[i] = data[j]
+			data[j] = temp
+		}
+	} else if kondisi == "terburuk" {
+		susunTerburuk(data, make([]Berita, len(data)), 0, len(data), versi)
+	}
+	for i = 0; i < len(data); i++ {
+		data[i].ID = i
+	}
+}
+
+// I.S. Data dari kiri sampai kanan-1 sudah terurut.
+// F.S. Dua bagian berselang-seling agar merge membandingkan sebanyak mungkin.
+// Pada versi iteratif, bagian kiri terakhir adalah blok pangkat dua terbesar di bawah n.
+func susunTerburuk(data, tmp []Berita, kiri, kanan int, versi string) {
+	var n, tengah, i, j, k, sisa int
+	var keKiri bool
+
+	n = kanan - kiri
+	if n > 1 {
+		tengah = n / 2
+		if versi == "iteratif" {
+			tengah = 1
+			for 2*tengah < n {
+				tengah = 2 * tengah
+			}
+		}
+		tengah = kiri + tengah
+		i = kiri
+		j = tengah
+		for k = kiri; k < kanan; k++ {
+			sisa = kanan - k
+			keKiri = sisa%2 == 1
+			// Jika ukurannya berbeda, isi kelebihan bagian yang lebih besar dulu.
+			if sisa > 2*(kanan-tengah) {
+				keKiri = true
+			} else if sisa > 2*(tengah-kiri) {
+				keKiri = false
+			}
+			if keKiri {
+				tmp[i] = data[k]
+				i++
+			} else {
+				tmp[j] = data[k]
+				j++
+			}
+		}
+		for k = kiri; k < kanan; k++ {
+			data[k] = tmp[k]
+		}
+		susunTerburuk(data, tmp, kiri, tengah, versi)
+		susunTerburuk(data, tmp, tengah, kanan, versi)
 	}
 }

@@ -1,111 +1,172 @@
 package main
 
 import (
-	"cmp"
-	"encoding/json"
+	"fmt"
 	"math"
-	"net/http"
-	"slices"
-	"strconv"
 	"strings"
 )
 
-// nLogN adalah hitungan teoretis merge sort: T(n) = 2T(n/2) + n, yang menghasilkan n·log₂ n.
-func nLogN(n int) float64 {
-	return float64(n) * math.Log2(float64(n))
+type hasil struct {
+	Algoritma string  `json:"algoritma"`
+	Ms        float64 `json:"ms"`
+	Benar     bool    `json:"benar"`
+	Banding   int     `json:"perbandingan"`
+	Rasio     float64 `json:"rasio"`
 }
 
-// titik adalah hasil ukur satu ukuran data di satu grafik; Ms berisi waktu tiap garisnya.
 type titik struct {
 	N  int       `json:"n"`
 	Ms []float64 `json:"ms"`
 }
 
-// garisTeori menghitung c · n · log₂ n untuk tiap titik. Konstanta c dicari dengan
-// kuadrat terkecil terhadap rata-rata waktu: c = Σ(t·f) / Σ(f²), dengan f = n·log₂ n.
-func garisTeori(data []titik) []float64 {
-	var tf, ff float64
-	for _, d := range data {
-		t := 0.0
-		for _, ms := range d.Ms {
-			t += ms / float64(len(d.Ms))
+// Urutkan lima waktu dengan Insertion Sort lalu ambil nilai tengah.
+func median(waktu [5]float64) float64 {
+	var pass, i int
+	var temp float64
+
+	for pass = 1; pass < 5; pass++ {
+		temp = waktu[pass]
+		i = pass
+		for i > 0 && temp < waktu[i-1] {
+			waktu[i] = waktu[i-1]
+			i--
 		}
-		f := nLogN(d.N)
-		tf += t * f
-		ff += f * f
+		waktu[i] = temp
 	}
-	garis := make([]float64, len(data))
-	if ff > 0 { // nol jika baru ada n = 1
-		for i, d := range data {
-			garis[i] = tf / ff * nLogN(d.N)
+	return waktu[2]
+}
+
+func nLogN(n int) float64 {
+	return float64(n) * math.Log2(float64(n))
+}
+
+// Garis c · n · log₂ n. Konstanta c dihitung dengan metode kuadrat terkecil.
+func garisTeori(data []titik) []float64 {
+	var i, j int
+	var rata, f, tf, ff float64
+	var garis []float64
+
+	garis = make([]float64, len(data))
+	for i = 0; i < len(data); i++ {
+		rata = 0
+		for j = 0; j < len(data[i].Ms); j++ {
+			rata = rata + data[i].Ms[j]
+		}
+		rata = rata / float64(len(data[i].Ms))
+		f = nLogN(data[i].N)
+		tf = tf + rata*f
+		ff = ff + f*f
+	}
+	if ff > 0 {
+		for i = 0; i < len(data); i++ {
+			garis[i] = tf / ff * nLogN(data[i].N)
 		}
 	}
 	return garis
 }
 
-// tercepat mengembalikan algoritma yang waktunya paling kecil dan selisihnya dalam persen
-// terhadap yang paling lambat. Nama kosong jika seri atau hanya satu algoritma.
-func tercepat(daftar []hasil) (string, float64) {
-	banding := func(a, b hasil) int { return cmp.Compare(a.Ms, b.Ms) }
-	a, b := slices.MinFunc(daftar, banding), slices.MaxFunc(daftar, banding)
-	if a.Ms == b.Ms {
-		return "", 0
+// Periksa hasil yang benar-benar diukur. Hitung perbandingan lewat pengurutan terpisah.
+func analisisHasil(versi, kunci string, data, terurut []Berita, ms float64) hasil {
+	var h hasil
+	var c catatan
+	var f float64
+
+	h.Algoritma = versi
+	h.Ms = ms
+	h.Benar = hasilBenar(data, terurut, kunci)
+	urutkan(data, versi, kunci, &c)
+	h.Banding = c.Perbandingan
+	f = nLogN(len(data))
+	if f > 0 {
+		h.Rasio = ms * 1000000 / f
 	}
-	return a.Algoritma, 100 * (b.Ms - a.Ms) / b.Ms
+	return h
 }
 
-// tinggiBatang menghitung tinggi batang animasi (0-100) untuk tiap ID.
-func tinggiBatang(key string, data []Berita, c Pembanding) []float64 {
-	n := len(data)
-	urut := slices.Clone(data)
-	mergeSortIteratif(urut, c, nil)
-	tinggi := make([]float64, n)
-	if key != "tanggal" {
-		// Skor hampir selalu 0 atau 1, dan judul bukan angka, sehingga dipakai
-		// urutan akhir agar perpindahan tiap judul terlihat.
-		for pos, b := range urut {
-			tinggi[b.ID] = 100 * float64(n-pos) / float64(n)
-		}
-		return tinggi
+// Selisih dihitung terhadap waktu yang lebih lama. Selisih di bawah 0,05% dibulatkan menjadi seri.
+func tercepat(daftar []hasil) (string, float64) {
+	var cepat, lambat int
+	var selisih float64
+
+	if len(daftar) != 2 || daftar[0].Ms == daftar[1].Ms {
+		return "", 0
 	}
-	// Peringkat tanggal: tanggal yang sama mendapat tinggi yang sama.
-	peringkat := 0
-	for i, b := range urut {
-		if i == 0 || c(urut[i-1], b) != 0 {
-			peringkat++
-		}
-		tinggi[b.ID] = float64(peringkat)
+	cepat = 0
+	lambat = 1
+	if daftar[1].Ms < daftar[0].Ms {
+		cepat = 1
+		lambat = 0
 	}
-	for i := range tinggi {
-		tinggi[i] *= 100 / float64(peringkat)
+	selisih = 100 * (daftar[lambat].Ms - daftar[cepat].Ms) / daftar[lambat].Ms
+	if selisih < 0.05 {
+		return "", 0
+	}
+	return daftar[cepat].Algoritma, selisih
+}
+
+// Urutan akhir sudah diketahui dari langkah terakhir Merge Sort.
+func tinggiBatang(kunci string, data []Berita, urutan []int) []float64 {
+	var i, id, n, peringkat int
+	var tinggi []float64
+
+	n = len(data)
+	tinggi = make([]float64, n)
+	for i = 0; i < n; i++ {
+		id = urutan[i]
+		if kunci == "tanggal" {
+			if i == 0 || data[id].Tanggal != data[urutan[i-1]].Tanggal {
+				peringkat++
+			}
+			tinggi[id] = float64(peringkat)
+		} else {
+			tinggi[id] = float64(n - i)
+		}
+	}
+	if kunci == "kata" {
+		peringkat = n
+	}
+	for i = 0; i < n; i++ {
+		tinggi[i] = 100 * tinggi[i] / float64(peringkat)
 	}
 	return tinggi
 }
 
-// GET /api/ukuran?daftar=1000,10,10 menghasilkan [10,1000]: terurut, tanpa kembar, yang bukan angka dilewati.
-func ukuran(w http.ResponseWriter, r *http.Request) {
-	daftar := []int{}
-	for s := range strings.SplitSeq(r.URL.Query().Get("daftar"), ",") {
-		if n, err := strconv.Atoi(strings.TrimSpace(s)); err == nil && n >= 1 {
-			daftar = append(daftar, n)
-		}
+// Baca bilangan bulat tanpa menerima teks tambahan di belakangnya.
+func bilangan(s string) int {
+	var n int
+	var sisa string
+	var banyak int
+
+	banyak, _ = fmt.Sscanf(strings.TrimSpace(s), "%d%s", &n, &sisa)
+	if banyak != 1 {
+		return 0
 	}
-	slices.Sort(daftar)
-	kirim(w, slices.Compact(daftar))
+	return n
 }
 
-// POST /api/teori [[{"n":1000,"ms":[0.1,0.2]}]], satu daftar titik per grafik.
-func teori(w http.ResponseWriter, r *http.Request) {
-	var grafik [][]titik
-	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&grafik)
-	salah := func(d titik) bool { return d.N < 1 || len(d.Ms) == 0 }
-	if err != nil || slices.ContainsFunc(grafik, func(g []titik) bool { return slices.ContainsFunc(g, salah) }) {
-		http.Error(w, "titik grafik tidak valid", http.StatusBadRequest)
-		return
+// Sisipkan setiap ukuran pada tempatnya, tanpa duplikat.
+func daftarUkuran(teks string) []int {
+	var daftar []int
+	var bagian []string
+	var i, j, k, n int
+
+	daftar = []int{}
+	bagian = strings.Split(teks, ",")
+	for i = 0; i < len(bagian); i++ {
+		n = bilangan(strings.ReplaceAll(bagian[i], ".", ""))
+		if n > 0 {
+			j = len(daftar)
+			for j > 0 && daftar[j-1] > n {
+				j--
+			}
+			if j == 0 || daftar[j-1] != n {
+				daftar = append(daftar, 0)
+				for k = len(daftar) - 1; k > j; k-- {
+					daftar[k] = daftar[k-1]
+				}
+				daftar[j] = n
+			}
+		}
 	}
-	garis := make([][]float64, len(grafik))
-	for i, g := range grafik {
-		garis[i] = garisTeori(g)
-	}
-	kirim(w, garis)
+	return daftar
 }
