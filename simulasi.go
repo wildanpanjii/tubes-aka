@@ -1,150 +1,145 @@
 package main
 
-import (
-	"encoding/binary"
-	"encoding/json"
-	"net/http"
-	"slices"
-	"strconv"
-	"sync"
-	"unsafe"
-)
-
 type langkah struct {
 	Lo           int   `json:"lo"`
 	Mid          int   `json:"mid"`
 	Hi           int   `json:"hi"`
 	Tingkat      int   `json:"tingkat"`
-	Urutan       []int `json:"urutan"` // ID berita di posisi lo..hi-1 setelah digabung
+	Urutan       []int `json:"urutan"`
 	Perbandingan int   `json:"perbandingan"`
 }
 
-type jejak struct {
+type catatan struct {
 	Langkah      []langkah `json:"langkah"`
-	Ms           float64   `json:"ms"`
 	Perbandingan int       `json:"perbandingan"`
-	Kedalaman    int       `json:"kedalaman"` // kedalaman call stack, 0 untuk iteratif
+	Kedalaman    int       `json:"kedalaman"`
 	Benar        bool      `json:"benar"`
+	Ms           float64   `json:"ms"`
+	batas        int       // 0 untuk menghitung saja, selain itu ukuran blok terkecil yang direkam
 }
 
-// hitung membungkus pembanding agar jumlah pemanggilannya tercatat.
-func hitung(c Pembanding, jumlah *int) Pembanding {
-	return func(a, b Berita) int {
-		*jumlah++
-		return c(a, b)
-	}
-}
+// I.S. A[kiri..kanan-1] baru selesai digabung.
+// F.S. Jumlah perbandingan bertambah dan urutan ID dicatat jika diperlukan.
+func catat(c *catatan, A *tabBerita, kiri, tengah, kanan, tingkat, jumlah int) {
+	var i int
+	var urutan []int
 
-// telusuri menjalankan satu algoritma sambil mencatat setiap langkahnya.
-// Waktunya tidak diukur di sini, agar animasi langsung tampil.
-func telusuri(nama string, data []Berita, c Pembanding) jejak {
-	j := jejak{Langkah: []langkah{}}
-	sort := algoritma[nama]
-	salinan := slices.Clone(data)
-	sort(salinan, hitung(c, &j.Perbandingan), func(lo, mid, hi, tingkat int, hasil []Berita) {
-		urutan := make([]int, len(hasil))
-		for i, b := range hasil {
-			urutan[i] = b.ID
+	c.Perbandingan = c.Perbandingan + jumlah
+	if c.batas > 0 && kanan-kiri >= c.batas {
+		urutan = make([]int, kanan-kiri)
+		for i = kiri; i < kanan; i++ {
+			urutan[i-kiri] = A[i].ID
 		}
-		j.Langkah = append(j.Langkah, langkah{lo, mid, hi, tingkat, urutan, j.Perbandingan})
-		if nama == "rekursif" {
-			j.Kedalaman = max(j.Kedalaman, tingkat+1) // +1 untuk pemanggilan basis
-		}
-	})
-	if nama == "rekursif" {
-		j.Kedalaman = max(j.Kedalaman, 1)
+		c.Langkah = append(c.Langkah, langkah{kiri, tengah, kanan, tingkat, urutan, c.Perbandingan})
 	}
-	acuan := slices.Clone(data)
-	slices.SortStableFunc(acuan, c)
-	j.Benar = slices.Equal(salinan, acuan)
-	return j
 }
 
-// POST /api/simulasi {"key":"tanggal","cari":"","ukur":false,"data":[...]}
-func simulasi(w http.ResponseWriter, r *http.Request) {
-	var minta struct {
-		Key  string   `json:"key"`
-		Cari string   `json:"cari"`
-		Ukur bool     `json:"ukur"` // mengukur waktu perlu sekitar 2 detik, jadi diminta terpisah dari animasi
-		Data []Berita `json:"data"`
-	}
-	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&minta)
-	c := pembanding[minta.Key]
-	if r.Method != http.MethodPost || err != nil || c == nil || len(minta.Data) < 2 || len(minta.Data) > 200 {
-		http.Error(w, "data tidak valid (2-200 berita)", http.StatusBadRequest)
-		return
-	}
-	for i := range minta.Data {
-		minta.Data[i].ID = i
-	}
-	beriSkor(minta.Data, minta.Cari)
+// I.S. Data berisi paling banyak NMAX berita.
+// F.S. Data terurut oleh versi yang dipilih. Waktu diukur terpisah.
+func urutkan(data []Berita, versi, kunci string, c *catatan) {
+	var A, tmp tabBerita
+	var i, n int
 
-	iteratif, rekursif := telusuri("iteratif", minta.Data, c), telusuri("rekursif", minta.Data, c)
-	if minta.Ukur {
-		kunciUkur.Lock()
-		defer kunciUkur.Unlock()
-		if r.Context().Err() != nil { // sudah dibatalkan selama menunggu giliran
-			return
-		}
-		iteratif.Ms, _ = ukur(mergeSortIteratif, minta.Data, c)
-		rekursif.Ms, _ = ukur(mergeSortRekursif, minta.Data, c)
+	n = len(data)
+	for i = 0; i < n; i++ {
+		A[i] = data[i]
 	}
-
-	kirim(w, map[string]any{
-		"data":     minta.Data, // sudah berisi skor
-		"iteratif": iteratif,
-		"rekursif": rekursif,
-		"tinggi":   tinggiBatang(minta.Key, minta.Data, c),
-		"buffer":   len(minta.Data) * int(unsafe.Sizeof(Berita{})), // memori tambahan merge
-	})
+	if versi == "iteratif" {
+		mergeSortIteratif(&A, &tmp, 0, n, kunci, c)
+	} else {
+		mergeSortRekursif(&A, &tmp, 0, n, 1, kunci, c)
+	}
+	for i = 0; i < n; i++ {
+		data[i] = A[i]
+	}
 }
 
-// kecilLaut: penggabungan yang lebih kecil dari ini tidak dicatat, karena di layar lebih sempit dari satu piksel.
+// Periksa urutan, kelengkapan, dan kestabilan dengan ID dari posisi awal.
+func hasilBenar(awal, hasil []Berita, kunci string) bool {
+	var i, id int
+	var ada []bool
+
+	if len(awal) != len(hasil) {
+		return false
+	}
+	ada = make([]bool, len(awal))
+	for i = 0; i < len(hasil); i++ {
+		id = hasil[i].ID
+		if id < 0 || id >= len(awal) || ada[id] || hasil[i] != awal[id] {
+			return false
+		}
+		ada[id] = true
+		if i > 0 {
+			if !dahulukanKiri(hasil[i-1], hasil[i], kunci) {
+				return false
+			}
+			if dahulukanKiri(hasil[i], hasil[i-1], kunci) && id < hasil[i-1].ID {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+func telusuri(versi string, data []Berita, kunci string) catatan {
+	var c catatan
+	var salinan []Berita
+	var i int
+
+	salinan = make([]Berita, len(data))
+	for i = 0; i < len(data); i++ {
+		salinan[i] = data[i]
+	}
+	c.batas = 1
+	urutkan(salinan, versi, kunci, &c)
+	c.Benar = hasilBenar(data, salinan, kunci)
+	if versi == "rekursif" {
+		c.Kedalaman = 1
+		for i = 0; i < len(c.Langkah); i++ {
+			if c.Langkah[i].Tingkat >= c.Kedalaman {
+				c.Kedalaman = c.Langkah[i].Tingkat + 1
+			}
+		}
+	}
+	return c
+}
+
+// Pada grafik semua berita, blok yang lebih kecil dari satu piksel tidak perlu disimpan.
 const kecilLaut = 100
 
-// laut menjalankan kedua algoritma pada semua berita yang diacak. Tiap berita diwakili peringkatnya, yaitu letaknya
-// di urut. isi adalah deret uint32: banyaknya berita, urutan awal, lalu penggabungan tiap algoritma (lo, hi, dan
-// hasilnya) sampai penggabungan yang mencakup semua berita.
-var laut = sync.OnceValues(func() (urut []Berita, isi []byte) {
-	data := buatData("kaggle", len(semua["kaggle"]), 1)
-	urut = slices.Clone(data)
-	mergeSortIteratif(urut, tanggal, nil)
-	peringkat := make([]uint32, len(data))
-	for i, b := range urut {
-		peringkat[b.ID] = uint32(i)
-	}
-	tulis := func(x int) { isi = binary.LittleEndian.AppendUint32(isi, uint32(x)) }
-	tulisUrutan := func(data []Berita) {
-		for _, b := range data {
-			tulis(int(peringkat[b.ID]))
+// Siapkan peringkat tiap judul dan perubahan peringkat untuk kedua animasi.
+func buatLaut() ([]Berita, []int) {
+	var data, urut []Berita
+	var peringkat, deret []int
+	var i, j, k, n int
+	var c catatan
+	var l langkah
+
+	n = len(berita)
+	peringkat = make([]int, n)
+	for i = 0; i < len(versiSort); i++ {
+		data = buatData(n, benih)
+		c = catatan{batas: kecilLaut}
+		if n < kecilLaut {
+			c.batas = n
+		}
+		urutkan(data, versiSort[i], "tanggal", &c)
+		// Kedua versi stabil, jadi satu daftar peringkat cukup untuk dua animasi.
+		if i == 0 {
+			urut = data
+			for j = 0; j < n; j++ {
+				peringkat[urut[j].ID] = j
+			}
+			deret = append(deret, n)
+			deret = append(deret, peringkat...)
+		}
+		for j = 0; j < len(c.Langkah); j++ {
+			l = c.Langkah[j]
+			deret = append(deret, l.Lo, l.Hi)
+			for k = 0; k < len(l.Urutan); k++ {
+				deret = append(deret, peringkat[l.Urutan[k]])
+			}
 		}
 	}
-	tulis(len(data))
-	tulisUrutan(data)
-	for _, sort := range []func([]Berita, Pembanding, Catat){mergeSortIteratif, mergeSortRekursif} {
-		sort(slices.Clone(data), tanggal, func(lo, mid, hi, tingkat int, hasil []Berita) {
-			if hi-lo >= kecilLaut {
-				tulis(lo)
-				tulis(hi)
-				tulisUrutan(hasil)
-			}
-		})
-	}
-	return urut, isi
-})
-
-// GET /api/laut: isi laut dalam bentuk biner. GET /api/laut?ke=5: satu berita menurut peringkatnya, mulai dari 0.
-func lautBerita(w http.ResponseWriter, r *http.Request) {
-	urut, isi := laut()
-	if !r.URL.Query().Has("ke") {
-		w.Header().Set("Content-Type", "application/octet-stream")
-		w.Write(isi)
-		return
-	}
-	ke, err := strconv.Atoi(r.URL.Query().Get("ke"))
-	if err != nil || ke < 0 || ke >= len(urut) {
-		http.Error(w, "peringkat tidak ada", http.StatusBadRequest)
-		return
-	}
-	kirim(w, urut[ke])
+	return urut, deret
 }

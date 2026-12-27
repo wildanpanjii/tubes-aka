@@ -1,27 +1,8 @@
 package main
 
-import (
-	_ "embed"
-	"maps"
-	"math/rand/v2"
-	"net/http"
-	"slices"
-	"strconv"
-	"strings"
-	"sync"
-)
+import "strings"
 
-// Isi bagian Kasus, Algoritma, dan Analisis.
-
-//go:embed sort.go
-var kodeSumber string
-
-// potongKode mengambil bagian sort.go mulai dari teks awal sampai sebelum teks akhir.
-func potongKode(awal, akhir string) string {
-	_, isi, _ := strings.Cut(strings.ReplaceAll(kodeSumber, "\r\n", "\n"), awal)
-	isi, _, _ = strings.Cut(isi, akhir)
-	return strings.TrimSpace(awal + isi)
-}
+const skala = 10000
 
 // bandingan adalah satu perbandingan di dalam merge.
 type bandingan struct {
@@ -44,63 +25,56 @@ type kasus struct {
 	Rekursif int       `json:"rekursif"`
 }
 
-const skala = 10000
-
-var tanggal = pembanding["tanggal"]
-
-// deret membuat berita dengan tanggal sesuai nilai yang diberikan.
+// Pada contoh 8 data, angka mewakili tanggal sekaligus label di layar.
 func deret(nilai []int) []Berita {
-	data := make([]Berita, len(nilai))
-	for i, x := range nilai {
-		data[i] = Berita{ID: x, Tanggal: int64(x)}
+	var data []Berita
+	var i int
+
+	data = make([]Berita, len(nilai))
+	for i = 0; i < len(nilai); i++ {
+		data[i].ID = nilai[i]
+		data[i].Tanggal = int64(nilai[i])
 	}
 	return data
 }
 
-// jejakPutaran menjalankan versi iteratif dan mencatat isi array serta perbandingan tiap putaran.
+// Gunakan urutan hasil merge untuk menampilkan pasangan yang dibandingkan.
 func jejakPutaran(nilai []int) kasus {
-	k := kasus{Awal: nilai}
-	isi := slices.Clone(nilai)
-	var langkah []bandingan                        // milik penggabungan yang sedang berjalan
-	catatBanding := func(kanan, kiri Berita) int { // merge memanggil cmp(kanan, kiri)
-		x, ambil := tanggal(kanan, kiri), kiri.ID
-		if x < 0 {
-			ambil = kanan.ID
-		}
-		langkah = append(langkah, bandingan{kiri.ID, kanan.ID, ambil})
-		return x
-	}
-	mergeSortIteratif(deret(nilai), catatBanding, func(lo, mid, hi, tingkat int, hasil []Berita) {
-		for i, b := range hasil {
-			isi[lo+i] = b.ID
-		}
-		if len(k.Putaran) < tingkat {
-			k.Putaran = append(k.Putaran, putaran{})
-		}
-		p := &k.Putaran[tingkat-1]
-		p.Isi = slices.Clone(isi)
-		p.Langkah = append(p.Langkah, langkah...)
-		p.Banding = len(p.Langkah)
-		k.Total += len(langkah)
-		langkah = nil
-	})
-	return k
-}
+	var c catatan
+	var contoh kasus
+	var isi [8]int
+	var l langkah
+	var p *putaran
+	var i, j, k, m int
 
-// GET /api/jejak?isi=2,6,1,3,8,5,4,7: jejak untuk susunan 8 data yang dibuat pengguna.
-func jejakSusunan(w http.ResponseWriter, r *http.Request) {
-	nilai := []int{}
-	for s := range strings.SplitSeq(r.URL.Query().Get("isi"), ",") {
-		x, _ := strconv.Atoi(s) // yang bukan angka menjadi 0 dan ditolak di bawah
-		nilai = append(nilai, x)
+	contoh.Awal = nilai
+	copy(isi[:], nilai)
+	c.batas = 1
+	urutkan(deret(nilai), "iteratif", "tanggal", &c)
+	contoh.Total = c.Perbandingan
+	for m = 0; m < len(c.Langkah); m++ {
+		l = c.Langkah[m]
+		if len(contoh.Putaran) < l.Tingkat {
+			contoh.Putaran = append(contoh.Putaran, putaran{Isi: make([]int, 8)})
+		}
+		p = &contoh.Putaran[l.Tingkat-1]
+		i = l.Lo
+		j = l.Mid
+		k = 0
+		for i < l.Mid && j < l.Hi {
+			p.Langkah = append(p.Langkah, bandingan{isi[i], isi[j], l.Urutan[k]})
+			if l.Urutan[k] == isi[i] {
+				i++
+			} else {
+				j++
+			}
+			k++
+		}
+		p.Banding = len(p.Langkah)
+		copy(isi[l.Lo:l.Hi], l.Urutan)
+		copy(p.Isi, isi[:])
 	}
-	urut := slices.Clone(nilai)
-	slices.Sort(urut)
-	if !slices.Equal(urut, []int{1, 2, 3, 4, 5, 6, 7, 8}) {
-		http.Error(w, "isi harus angka 1 sampai 8, masing-masing satu kali", http.StatusBadRequest)
-		return
-	}
-	kirim(w, jejakPutaran(nilai))
+	return contoh
 }
 
 // kelompokSusunan berisi susunan 8 data yang memerlukan jumlah perbandingan yang sama.
@@ -111,38 +85,58 @@ type kelompokSusunan struct {
 	Contoh  []int   `json:"contoh"`
 }
 
-// semuaSusunan mengurutkan seluruh 8! = 40.320 susunan 8 data, satu kali saat pertama diminta.
-// Hasilnya dikelompokkan menurut jumlah perbandingan, beserta rata-ratanya (average case yang tepat).
-var semuaSusunan = sync.OnceValues(func() (kelompok []kelompokSusunan, rata float64) {
-	nilai, banyak := []int{1, 2, 3, 4, 5, 6, 7, 8}, 0
-	perBanding := map[int]*kelompokSusunan{}
-	var tukar func(k int)
-	tukar = func(k int) {
-		if k == len(nilai) {
-			banding := 0
-			mergeSortIteratif(deret(nilai), hitung(tanggal, &banding), nil)
-			if perBanding[banding] == nil {
-				perBanding[banding] = &kelompokSusunan{Banding: banding, Contoh: slices.Clone(nilai)}
-			}
-			perBanding[banding].Susunan++
-			banyak++
-			rata += float64(banding)
-			return
+// Bangkitkan semua susunan dengan menukar satu posisi, lalu kembalikan setelah rekursi.
+func tukarSusunan(nilai *[8]int, k int, kelompok *[18]kelompokSusunan, A, tmp *tabBerita) {
+	var i, temp int
+	var c catatan
+	var g *kelompokSusunan
+
+	if k == 8 {
+		for i = 0; i < 8; i++ {
+			A[i].Tanggal = int64(nilai[i])
 		}
-		for i := k; i < len(nilai); i++ {
-			nilai[k], nilai[i] = nilai[i], nilai[k]
-			tukar(k + 1)
-			nilai[k], nilai[i] = nilai[i], nilai[k]
+		mergeSortIteratif(A, tmp, 0, 8, "tanggal", &c)
+		g = &kelompok[c.Perbandingan]
+		if g.Susunan == 0 {
+			g.Banding = c.Perbandingan
+			g.Contoh = make([]int, 8)
+			copy(g.Contoh, nilai[:])
+		}
+		g.Susunan++
+	} else {
+		for i = k; i < 8; i++ {
+			temp = nilai[k]
+			nilai[k] = nilai[i]
+			nilai[i] = temp
+			tukarSusunan(nilai, k+1, kelompok, A, tmp)
+			nilai[i] = nilai[k]
+			nilai[k] = temp
 		}
 	}
-	tukar(0)
-	for _, b := range slices.Sorted(maps.Keys(perBanding)) {
-		k := perBanding[b]
-		k.Persen = 100 * float64(k.Susunan) / float64(banyak)
-		kelompok = append(kelompok, *k)
+}
+
+// Untuk delapan nilai, jumlah perbandingan maksimal 4 + 6 + 7 = 17.
+func semuaSusunan() ([]kelompokSusunan, float64) {
+	var A, tmp tabBerita
+	var nilai [8]int
+	var kelompok [18]kelompokSusunan
+	var hasil []kelompokSusunan
+	var i, jumlah, total int
+
+	nilai = [8]int{1, 2, 3, 4, 5, 6, 7, 8}
+	tukarSusunan(&nilai, 0, &kelompok, &A, &tmp)
+	for i = 0; i < len(kelompok); i++ {
+		jumlah = jumlah + kelompok[i].Susunan
+		total = total + i*kelompok[i].Susunan
 	}
-	return kelompok, rata / float64(banyak)
-})
+	for i = 0; i < len(kelompok); i++ {
+		if kelompok[i].Susunan > 0 {
+			kelompok[i].Persen = 100 * float64(kelompok[i].Susunan) / float64(jumlah)
+			hasil = append(hasil, kelompok[i])
+		}
+	}
+	return hasil, float64(total) / float64(jumlah)
+}
 
 type hariTerbit struct {
 	Tanggal int64  `json:"tanggal"`
@@ -151,62 +145,69 @@ type hariTerbit struct {
 	Contoh  string `json:"contoh"` // judul pertama yang cocok
 }
 
-// beritaUrut berisi semua berita menurut tanggal, diurutkan satu kali saat pertama diminta.
-var beritaUrut = sync.OnceValue(func() []Berita {
-	data := slices.Clone(semua["kaggle"])
-	mergeSortIteratif(data, tanggal, nil)
-	return data
-})
+// Berita sudah terurut sehingga tanggal yang sama bersebelahan.
+func hitungSebaran(data []Berita, cari string) []hariTerbit {
+	var hari []hariTerbit
+	var i, j int
 
-// GET /api/sebaran?cari=corona: banyaknya judul per tanggal dan yang memuat kata kunci.
-func sebaran(w http.ResponseWriter, r *http.Request) {
-	data := slices.Clone(beritaUrut())
-	beriSkor(data, r.URL.Query().Get("cari"))
-	hari := []hariTerbit{}
-	for _, b := range data {
-		if len(hari) == 0 || hari[len(hari)-1].Tanggal != b.Tanggal {
-			hari = append(hari, hariTerbit{Tanggal: b.Tanggal})
+	cari = strings.ToLower(strings.TrimSpace(cari))
+	j = -1
+	for i = 0; i < len(data); i++ {
+		if j < 0 || hari[j].Tanggal != data[i].Tanggal {
+			hari = append(hari, hariTerbit{Tanggal: data[i].Tanggal})
+			j++
 		}
-		h := &hari[len(hari)-1]
-		h.Jumlah++
-		h.Cocok += b.Skor
-		if h.Cocok == 1 && b.Skor == 1 {
-			h.Contoh = b.Judul
+		hari[j].Jumlah++
+		if cari != "" && strings.Contains(strings.ToLower(data[i].Judul), cari) {
+			hari[j].Cocok++
+			if hari[j].Cocok == 1 {
+				hari[j].Contoh = data[i].Judul
+			}
 		}
 	}
-	kirim(w, hari)
+	return hari
+}
+
+func hitungKasus(nama, versi string) int {
+	var besar []int
+	var data []Berita
+	var c catatan
+	var i int
+
+	besar = make([]int, skala)
+	for i = 0; i < skala; i++ {
+		besar[i] = i
+	}
+	if nama == "rata" {
+		besar = acakIndeks(skala, skala, benih)
+	}
+	data = deret(besar)
+	if nama == "terburuk" {
+		susunTerburuk(data, make([]Berita, skala), 0, skala, versi)
+	}
+	urutkan(data, versi, "tanggal", &c)
+	return c.Perbandingan
 }
 
 func buatKasus(nama string) kasus {
-	kecil := map[string][]int{
-		"terbaik":  {1, 2, 3, 4, 5, 6, 7, 8},
-		"rata":     {2, 6, 1, 3, 8, 5, 4, 7},
-		"terburuk": {1, 2, 3, 4, 5, 6, 7, 8},
-	}[nama]
-	besar := make([]int, skala)
-	for i := range besar {
-		besar[i] = i
-	}
-	if nama == "terburuk" {
-		contoh := deret(kecil)
-		susunTerburuk(contoh, belah["iteratif"])
-		for i, b := range contoh {
-			kecil[i] = b.ID
+	var kecil []int
+	var contoh []Berita
+	var k kasus
+	var i int
+
+	kecil = []int{1, 2, 3, 4, 5, 6, 7, 8}
+	if nama == "rata" {
+		kecil = []int{2, 6, 1, 3, 8, 5, 4, 7}
+	} else if nama == "terburuk" {
+		contoh = deret(kecil)
+		susunTerburuk(contoh, make([]Berita, 8), 0, 8, "iteratif")
+		for i = 0; i < 8; i++ {
+			kecil[i] = contoh[i].ID
 		}
 	}
-	k := jejakPutaran(kecil)
-	for algo, jumlah := range map[string]*int{"iteratif": &k.Iteratif, "rekursif": &k.Rekursif} {
-		data := deret(besar)
-		switch nama {
-		case "rata":
-			for i, j := range rand.New(rand.NewPCG(42, 42)).Perm(skala) {
-				data[i].Tanggal = int64(j)
-			}
-		case "terburuk":
-			susunTerburuk(data, belah[algo])
-		}
-		algoritma[algo](data, hitung(tanggal, jumlah), nil)
-	}
+	k = jejakPutaran(kecil)
+	k.Iteratif = hitungKasus(nama, "iteratif")
+	k.Rekursif = hitungKasus(nama, "rekursif")
 	return k
 }
 
@@ -219,8 +220,32 @@ type tumbuh struct {
 }
 
 func buatTumbuh(n int) tumbuh {
-	f, kuadrat := nLogN(n), float64(n)*float64(n)
+	var f, kuadrat float64
+	f = nLogN(n)
+	kuadrat = float64(n) * float64(n)
+	if f == 0 {
+		return tumbuh{N: n, Kuadrat: kuadrat}
+	}
 	return tumbuh{n, f / float64(n), f, kuadrat, kuadrat / f}
+}
+
+type ringkasanBerita struct {
+	Jumlah  int   `json:"jumlah"`
+	Hari    int   `json:"hari"`
+	PerHari int   `json:"perHari"`
+	Awal    int64 `json:"awal"`
+	Akhir   int64 `json:"akhir"`
+}
+
+func ringkas(urut []Berita) ringkasanBerita {
+	var info ringkasanBerita
+
+	info.Jumlah = len(urut)
+	info.Hari = len(hitungSebaran(urut, ""))
+	info.PerHari = (info.Jumlah + info.Hari/2) / info.Hari
+	info.Awal = urut[0].Tanggal
+	info.Akhir = urut[info.Jumlah-1].Tanggal
+	return info
 }
 
 // tingkatPohon adalah satu baris pohon rekursi: 2^k bagian yang masing-masing berisi n/2^k data.
@@ -233,53 +258,14 @@ type tingkatPohon struct {
 
 // buatPohon menyusun pohon rekursi untuk n pangkat dua, dari akar sampai basis.
 func buatPohon(n int) []tingkatPohon {
-	pohon := []tingkatPohon{}
-	for isi := n; isi >= 1; isi /= 2 {
+	var pohon []tingkatPohon
+	var isi, k int
+	for isi = n; isi >= 1; isi = isi / 2 {
 		pohon = append(pohon, tingkatPohon{Bagian: n / isi, Isi: isi})
 	}
-	for k := len(pohon) - 2; k >= 0; k-- {
+	for k = len(pohon) - 2; k >= 0; k-- {
 		pohon[k].Langkah = pohon[k].Bagian * pohon[k].Isi
 		pohon[k].Total = pohon[k+1].Total + pohon[k].Langkah
 	}
 	return pohon
-}
-
-// GET /api/penjelasan
-func penjelasan(w http.ResponseWriter, r *http.Request) {
-	berita := semua["kaggle"]
-	hari := map[int64]bool{}
-	for _, b := range berita {
-		hari[b.Tanggal] = true
-	}
-	tabel := []tumbuh{}
-	for _, n := range []int{10, 100, 1000, 10000, len(berita)} {
-		tabel = append(tabel, buatTumbuh(n))
-	}
-	kurva := []tumbuh{}
-	for n := 2; n <= 50; n++ {
-		kurva = append(kurva, buatTumbuh(n))
-	}
-	kasus := map[string]kasus{"terbaik": buatKasus("terbaik"), "rata": buatKasus("rata"), "terburuk": buatKasus("terburuk")}
-	kelompok, rata := semuaSusunan()
-	kerja := map[string][]langkah{} // urutan penggabungan pada contoh 8 data
-	for nama := range algoritma {
-		kerja[nama] = telusuri(nama, deret(kasus["rata"].Awal), tanggal).Langkah
-	}
-	kirim(w, map[string]any{
-		"berita": map[string]any{
-			"jumlah": len(berita), "hari": len(hari), "perHari": (len(berita) + len(hari)/2) / len(hari),
-			"awal": slices.MinFunc(berita, tanggal).Tanggal, "akhir": slices.MaxFunc(berita, tanggal).Tanggal,
-		},
-		"kode": map[string]string{
-			"merge":    potongKode("// merge menggabungkan", "// ---------- Versi REKURSIF"),
-			"rekursif": potongKode("func mergeSortRekursif", "// ---------- Versi ITERATIF"),
-			"iteratif": potongKode("func mergeSortIteratif", "\x00"),
-		},
-		"kasus": kasus,
-		"kerja": kerja,
-		"tabel": tabel,
-		"kurva": kurva,
-		"semua": map[string]any{"kelompok": kelompok, "rata": rata},
-		"pohon": map[int][]tingkatPohon{8: buatPohon(8), 16: buatPohon(16), 32: buatPohon(32)},
-	})
 }
