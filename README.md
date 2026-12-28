@@ -15,9 +15,9 @@ Unduh [Indonesian News Title Dataset dari Kaggle](https://www.kaggle.com/dataset
 
 Jalankan perintah berikut di folder proyek dengan Go 1.25 atau lebih baru.
 
-Angka waktu pada laporan diukur dengan Go 1.25.1 untuk `windows/amd64` (64-bit). Kalau Go yang terpasang versi 32-bit, jalankan `go env -w GOARCH=amd64` sekali agar hasilnya sebanding.
-
     go run .
+
+Angka waktu pada laporan diukur dengan Go 1.25.1 untuk `windows/amd64` (64-bit). Kalau Go yang terpasang versi 32-bit, jalankan `go env -w GOARCH=amd64` sekali agar hasilnya sebanding.
 
 Buka http://localhost:8765. Variabel lingkungan `PORT` dapat digunakan untuk memilih port lain. Bootstrap sudah tersedia di folder `static`, jadi aplikasi bisa dipakai tanpa internet setelah CSV tersedia.
 
@@ -46,7 +46,7 @@ Untuk melihat impor kelima berkas dan menjalankan tesnya secara terpisah, gunaka
 |---|---|
 | `csv.go` | `os` membuka file, `encoding/csv` membaca baris termasuk judul yang mengandung koma, `time` membaca tanggal, dan `fmt` menyusun pesan kesalahan. |
 | `waktu.go` | `time` membaca jam sebelum dan sesudah pengurutan. |
-| `main.go` | `net/http` melayani halaman dan API, `encoding/json` mengirim dan menerima data, `os` membaca kode dan port, `log` menghentikan program saat gagal, `strconv` mengubah angka menjadi teks, `sync` mencegah dua pengukuran berjalan bersamaan. Berkas ini juga memakai `fmt` dan `strings`. |
+| `main.go` | `net/http` melayani halaman dan API, `net/url` menyediakan tipe untuk isi parameter alamat web, `encoding/json` mengirim dan menerima data, `os` membaca kode dan port, `log` menghentikan program saat gagal, `strconv` mengubah angka menjadi teks, `sync` mencegah dua pengukuran berjalan bersamaan. Berkas ini juga memakai `fmt` dan `strings`. |
 | `static/index.html`, `static/app.js` | Isi halaman dan visualisasi data dari Go. |
 | `static/bootstrap.min.css`, `static/bootstrap.bundle.min.js` | Tema, komponen, penanda menu, dan tab Bootstrap. |
 | `sort_test.go`, `main_test.go` | Tes algoritma, pembacaan CSV, dan layanan web. Jalankan `go test ./...` untuk seluruh tes. |
@@ -89,9 +89,11 @@ Satu batang adalah satu berita. Pada mode tanggal, panjang dan warnanya menunjuk
 | Toska | `#46e2cb` | Iteratif |
 | Jingga | `#ff9c60` | Rekursif |
 | Putih | `#ffffff` | judul, teks informasi, sumbu, dan penanda berita |
-| Biru laut | `#0076b9` | menu atas dan Kesimpulan |
-| Biru laut dalam | `#020f25` | akhir gradasi di Referensi |
+| Putih kebiruan | `#f4f9ff` | latar menu atas |
+| Biru tua | `#0a2a55` | tulisan menu atas |
+| Biru laut | `#0076b9` | latar bagian pembuka dan Kesimpulan |
+| Biru laut dalam | `#03162f` | latar paling bawah, di Referensi |
 
 Setiap bagian memiliki panel kaca transparan. Latar halaman berangsur gelap ke bawah, sedangkan warna menu atas tetap.
 
-`static/bootstrap.min.css` adalah Bootstrap 5.3.3 yang warna, huruf, sudut, dan jaraknya diatur lewat variabel resmi Bootstrap. JavaScript mengambil warnanya dari sana (`--bs-iteratif`, `--bs-rekursif`, dan seterusnya), jadi gambar dan halamannya selalu sewarna. Judul memakai Bahnschrift dan teks memakai Segoe UI. Jika tidak tersedia, browser memakai huruf bawaan sistem. Animasi berhenti jika komputer diatur untuk mengurangi gerakan.
+`static/bootstrap.min.css` adalah Bootstrap 5.3.3 yang warna, huruf, sudut, dan jaraknya diatur lewat variabel resmi Bootstrap. JavaScript mengambil warnanya dari sana (`--bs-iteratif`, `--bs-rekursif`, dan seterusnya), jadi gambar dan halamannya selalu sewarna. Judul dan teks memakai huruf bawaan sistem, yaitu Segoe UI di Windows dan SF Pro di perangkat Apple. Animasi berhenti jika komputer diatur untuk mengurangi gerakan.
