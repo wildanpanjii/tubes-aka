@@ -1,74 +1,104 @@
 package main
 
-// Berita adalah satu data yang diurutkan.
+const NMAX = 100000
+
 type Berita struct {
 	ID         int    `json:"id"`
 	Judul      string `json:"judul"`
 	Kategori   string `json:"kategori"`
-	Tanggal    int64  `json:"tanggal"` // detik Unix
-	Skor       int    `json:"skor"`    // relevansi terhadap kata kunci
-	judulKecil string // huruf kecil, agar urutan abjad tidak membedakan huruf besar
+	Tanggal    int64  `json:"tanggal"`
+	Skor       int    `json:"skor"`
+	judulKecil string
 }
 
-// Pembanding bernilai negatif jika a harus berada sebelum b.
-type Pembanding func(a, b Berita) int
+type tabBerita [NMAX]Berita
 
-// Catat dipanggil setiap selesai satu penggabungan, hanya untuk animasi.
-// lo..mid..hi adalah bagian yang digabung, tingkat adalah kedalaman rekursi
-// (rekursif) atau nomor putaran (iteratif). Saat mengukur waktu nilainya nil.
-type Catat func(lo, mid, hi, tingkat int, hasil []Berita)
+// dahulukanKiri bernilai benar jika berita kiri dipilih lebih dulu.
+// Jika kedua kunci sama, ambil yang kiri agar urutannya stabil.
+func dahulukanKiri(a, b Berita, kunci string) bool {
+	if kunci == "tanggal" {
+		return a.Tanggal <= b.Tanggal
+	}
+	if a.Skor != b.Skor {
+		return a.Skor > b.Skor
+	}
+	return a.judulKecil <= b.judulKecil
+}
 
-// merge menggabungkan a[:mid] dan a[mid:] yang masing-masing sudah terurut.
-// Dipakai oleh kedua versi. Stabil.
-func merge(a, tmp []Berita, mid int, cmp Pembanding) {
-	i, j, k := 0, mid, 0
-	for i < mid && j < len(a) {
-		if cmp(a[j], a[i]) < 0 {
-			tmp[k] = a[j]
-			j++
-		} else {
-			tmp[k] = a[i]
+// merge mengembalikan banyak perbandingan kedua bagian.
+// I.S. A[kiri..tengah-1] dan A[tengah..kanan-1] sudah terurut.
+// F.S. A[kiri..kanan-1] terurut menurut kunci.
+func merge(A, tmp *tabBerita, kiri, tengah, kanan int, kunci string) int {
+	var i, j, k, jumlah int
+
+	i = kiri
+	j = tengah
+	k = kiri
+	for i < tengah && j < kanan {
+		if dahulukanKiri(A[i], A[j], kunci) {
+			tmp[k] = A[i]
 			i++
+		} else {
+			tmp[k] = A[j]
+			j++
 		}
 		k++
 	}
-	k += copy(tmp[k:], a[i:mid])
-	copy(tmp[k:], a[j:])
-	copy(a, tmp[:len(a)])
-}
-
-// ---------- Versi REKURSIF (top-down) ----------
-func mergeSortRekursif(a []Berita, cmp Pembanding, catat Catat) {
-	rekursif(a, make([]Berita, len(a)), 0, 1, cmp, catat)
-}
-
-// a adalah potongan data yang dimulai di indeks lo.
-func rekursif(a, tmp []Berita, lo, kedalaman int, cmp Pembanding, catat Catat) {
-	if len(a) <= 1 { // basis
-		return
+	jumlah = k - kiri
+	for i < tengah {
+		tmp[k] = A[i]
+		i++
+		k++
 	}
-	mid := len(a) / 2
-	rekursif(a[:mid], tmp, lo, kedalaman+1, cmp, catat)
-	rekursif(a[mid:], tmp, lo+mid, kedalaman+1, cmp, catat)
-	merge(a, tmp, mid, cmp)
-	if catat != nil {
-		catat(lo, lo+mid, lo+len(a), kedalaman, a)
+	for j < kanan {
+		tmp[k] = A[j]
+		j++
+		k++
 	}
+	for k = kiri; k < kanan; k++ {
+		A[k] = tmp[k]
+	}
+	return jumlah
 }
 
-// ---------- Versi ITERATIF (bottom-up) ----------
-func mergeSortIteratif(a []Berita, cmp Pembanding, catat Catat) {
-	n := len(a)
-	tmp := make([]Berita, n)
-	putaran := 1
-	for w := 1; w < n; w *= 2 { // ukuran blok: 1, 2, 4, ...
-		for lo := 0; lo < n-w; lo += 2 * w {
-			hi := min(lo+2*w, n)
-			merge(a[lo:hi], tmp, w, cmp)
-			if catat != nil {
-				catat(lo, lo+w, hi, putaran, a[lo:hi])
-			}
+// I.S. A[kiri..kanan-1] berisi berita yang akan diurutkan.
+// F.S. Bagian tersebut terurut dengan Merge Sort rekursif.
+func mergeSortRekursif(A, tmp *tabBerita, kiri, kanan, tingkat int, kunci string, c *catatan) {
+	var tengah, jumlah int
+
+	if kanan-kiri > 1 {
+		tengah = (kiri + kanan) / 2
+		mergeSortRekursif(A, tmp, kiri, tengah, tingkat+1, kunci, c)
+		mergeSortRekursif(A, tmp, tengah, kanan, tingkat+1, kunci, c)
+		jumlah = merge(A, tmp, kiri, tengah, kanan, kunci)
+		if c != nil {
+			catat(c, A, kiri, tengah, kanan, tingkat, jumlah)
 		}
-		putaran++
+	}
+}
+
+// I.S. A[awal..akhir-1] berisi berita yang akan diurutkan.
+// F.S. Bagian tersebut terurut dengan Merge Sort iteratif.
+func mergeSortIteratif(A, tmp *tabBerita, awal, akhir int, kunci string, c *catatan) {
+	var lebar, kiri, tengah, kanan, pass, jumlah int
+
+	lebar = 1
+	pass = 1
+	for lebar < akhir-awal {
+		kiri = awal
+		for kiri+lebar < akhir {
+			tengah = kiri + lebar
+			kanan = tengah + lebar
+			if kanan > akhir {
+				kanan = akhir
+			}
+			jumlah = merge(A, tmp, kiri, tengah, kanan, kunci)
+			if c != nil {
+				catat(c, A, kiri, tengah, kanan, pass, jumlah)
+			}
+			kiri = kanan
+		}
+		lebar = lebar * 2
+		pass++
 	}
 }
