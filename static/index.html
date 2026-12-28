@@ -698,7 +698,7 @@ endprocedure</pre>
           <tbody id="tabelKasus"></tbody>
         </table>
       </div>
-      <p class="fs-5 mt-4 mb-0"><strong>Data terbalik bukan worst case.</strong> Seluruh bagian kanan lebih kecil dari bagian kiri, sehingga kanan cepat habis dan sisanya langsung disalin. Bebannya mirip best case. Worst case di sini dihitung dari jumlah perbandingan, jadi waktunya belum tentu paling lama.</p>
+      <p class="fs-5 mt-4 mb-0"><strong>Data terbalik bukan worst case.</strong> Seluruh bagian kanan lebih kecil dari bagian kiri, sehingga kanan cepat habis dan sisanya langsung disalin. Bebannya mirip best case. Worst case di sini dihitung dari jumlah perbandingan, jadi waktunya belum tentu paling lama. Data acak bisa sama lamanya atau lebih lama walau perbandingannya lebih sedikit. Kemungkinan penyebabnya, pola berselang-seling lebih mudah ditebak prosesor (<em>branch prediction</em>) daripada urutan acak.</p>
     </div></div>
 
     <!-- Arti kompleksitas -->
@@ -802,7 +802,7 @@ endprocedure</pre>
     <div class="halaman m-ombak" style="--air:#03162f"><div class="layar p-0">
       <div class="bg-permukaan px-5 d-flex flex-column justify-content-center" style="flex:3 1 0;padding-top:3.25rem">
         <h3 class="h1">Kesimpulan</h3>
-        <p class="fs-4 mt-3 mb-0" style="max-width:74rem">Kedua versi berada di kelas kompleksitas yang sama dan sama-sama cocok untuk mengurutkan berita. Perbedaan waktunya kecil (pada 10.000 data umumnya di bawah 10%) dan pemenangnya bisa berbalik saat diukur ulang. Versi iteratif sedikit lebih hemat memori karena tidak memakai call stack, sedangkan versi rekursif lebih ringkas dijelaskan.</p>
+        <p class="fs-4 mt-3 mb-0" style="max-width:74rem">Kedua versi berada di kelas kompleksitas yang sama dan sama-sama cocok untuk mengurutkan berita. Pada data acak, waktu keduanya hampir sama dan pemenangnya bisa berbalik saat diukur ulang. Pada data terurut, terbalik, dan worst case, pengukuran kami (menurut tanggal, Go 64-bit) menunjukkan rekursif lebih cepat, biasanya sekitar 5 sampai 25%. Kemungkinan karena rekursif menyelesaikan bagian kecil selagi datanya masih ada di cache prosesor. Versi iteratif sedikit lebih hemat memori karena tidak memakai call stack, sedangkan versi rekursif lebih ringkas dijelaskan.</p>
       </div>
       <div class="px-5 d-flex flex-column justify-content-center" style="flex:2 1 0">
         <h3 class="mb-3">Referensi</h3>

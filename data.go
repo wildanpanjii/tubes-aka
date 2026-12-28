@@ -55,6 +55,20 @@ func siapkanData(n int, benih int64, kunci, cari, kondisi, versi string) []Berit
 	return data
 }
 
+// memuat mencari cari di dalam teks dengan linear search (sequential search).
+// Setiap posisi awal diperiksa satu per satu sampai ketemu atau teks habis.
+func memuat(teks, cari string) bool {
+	var i int
+	var ketemu bool
+
+	i = 0
+	for !ketemu && i+len(cari) <= len(teks) {
+		ketemu = teks[i:i+len(cari)] == cari
+		i++
+	}
+	return ketemu
+}
+
 // I.S. Data berisi berita dengan judul asli.
 // F.S. Skor bernilai 1 jika judul memuat kata kunci dan 0 jika tidak.
 func beriSkor(data []Berita, cari string) {
@@ -66,7 +80,7 @@ func beriSkor(data []Berita, cari string) {
 		kecil = strings.ToLower(data[i].Judul)
 		data[i].judulKecil = strings.TrimLeft(kecil, " \t'\"#(“‘")
 		data[i].Skor = 0
-		if cari != "" && strings.Contains(kecil, cari) {
+		if cari != "" && memuat(kecil, cari) {
 			data[i].Skor = 1
 		}
 	}

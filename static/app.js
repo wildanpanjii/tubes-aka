@@ -468,11 +468,12 @@ function pratinjau(kondisi) {
   bacaMini();
   $("ringkasData").textContent = `${n} judul`;
   $("cuplikan").innerHTML = sim.data.slice(0, 5).map(b => `<li class="d-flex gap-2 border-bottom py-1">${kotakWarna(b.id)}<div class="overflow-hidden py-1">${barisJudul(b)}</div></li>`).join("");
-  $("infoCocok").textContent = cocok
-    ? `${cocok} dari ${n} judul di sampel ini memuat “${sim.cari}”.`
+  const cari = sim.cari.trim();
+  $("infoCocok").textContent = !cari ? "Belum ada kata kunci, jadi urutannya murni A–Z."
+    : cocok ? `${cocok} dari ${n} judul di sampel ini memuat “${sim.cari}”.`
     : `Tidak ada judul di sampel ini yang memuat “${sim.cari}”, jadi urutannya murni A–Z. Tambah jumlah data atau pakai kata yang lebih umum.`;
   const awal = { acak: "acak", terurut: "yang sudah terurut", terbalik: "yang urutannya terbalik" }[kondisi];
-  const menurut = { tanggal: "tanggal publikasi", kata: `kata kunci “${sim.cari}”` }[sim.key];
+  const menurut = { tanggal: "tanggal publikasi", kata: cari ? `kata kunci “${sim.cari}”` : "abjad A–Z" }[sim.key];
   for (const el of $$("[data-ringkas]")) el.textContent = `${n} judul berita ${awal}, diurutkan menurut ${menurut}.`;
 }
 
@@ -744,7 +745,7 @@ async function akhirLaut() {
   try {
     msLaut = (await minta("/api/run?" + new URLSearchParams({ n: laut.n, algo: "both", key: "tanggal", kondisi: "acak" }))).hasil.map(h => h.ms);
     gambarLaut(lautT);
-  } catch (e) { tampilPesan(e.message); }
+  } catch (e) { msLaut = null; tampilPesan(e.message); }   // diminta lagi pada gambar berikutnya
 }
 
 // Satu tombol untuk memutar dan menjeda. Waktunya berjalan terus, tidak bertahap seperti pemutar().

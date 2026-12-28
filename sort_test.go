@@ -2,6 +2,7 @@ package main
 
 import (
 	"math"
+	"strings"
 	"testing"
 )
 
@@ -260,5 +261,14 @@ func TestSemuaSusunan(t *testing.T) {
 	}
 	if len(kelompok) != 6 || total != 40320 || math.Abs(rata-236.0/15) > 1e-9 {
 		t.Error(len(kelompok), total, rata)
+	}
+}
+
+// Linear search buatan sendiri harus sama hasilnya dengan pustaka.
+func TestMemuat(t *testing.T) {
+	for _, k := range [][2]string{{"corona virus", "virus"}, {"corona", "corona"}, {"corona", "rona"}, {"corona", "x"}, {"ab", "abc"}, {"", "a"}, {"aab", "ab"}, {"“judul”", "judul"}} {
+		if memuat(k[0], k[1]) != strings.Contains(k[0], k[1]) {
+			t.Errorf("memuat(%q, %q) salah", k[0], k[1])
+		}
 	}
 }

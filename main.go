@@ -3,8 +3,10 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -19,14 +21,11 @@ func main() {
 	var err error
 	berita, err = muatCSV(lokasiCSV)
 	if err != nil {
-		fmt.Println("Dataset tidak bisa dibaca.", err)
-		fmt.Println("Unduh dari", alamatKaggle, "lalu taruh di", lokasiCSV)
-		os.Exit(1)
+		log.Fatalf("Dataset tidak bisa dibaca. %v\nUnduh dari %s lalu taruh di %s", err, alamatKaggle, lokasiCSV)
 	}
 	kode, err := os.ReadFile("sort.go")
 	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		log.Fatal(err)
 	}
 	fmt.Println("Jumlah berita Kaggle:", len(berita))
 	// Siapkan grafik yang sama untuk semua pengunjung sebelum melayani permintaan.
@@ -34,17 +33,14 @@ func main() {
 	beritaUrut = urut
 	isiLaut, err = json.Marshal(deret)
 	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		log.Fatal(err)
 	}
 	isiPenjelasan, err = json.Marshal(isiHalaman(string(kode)))
 	if err != nil {
-		fmt.Println(err)
-		os.Exit(1)
+		log.Fatal(err)
 	}
 	http.Handle("/", http.FileServer(http.Dir("static")))
 	http.HandleFunc("/api/run", run)
-	http.HandleFunc("/api/data", dataBerita)
 	http.HandleFunc("/api/simulasi", simulasi)
 	http.HandleFunc("/api/laut", lautBerita)
 	http.HandleFunc("/api/ukuran", ukuran)
@@ -57,8 +53,7 @@ func main() {
 		port = "8765"
 	}
 	fmt.Println("Buka http://localhost:" + port)
-	fmt.Println(http.ListenAndServe("127.0.0.1:"+port, nil))
-	os.Exit(1)
+	log.Fatal(http.ListenAndServe("127.0.0.1:"+port, nil))
 }
 
 func kirim(w http.ResponseWriter, isi any) {
@@ -66,9 +61,8 @@ func kirim(w http.ResponseWriter, isi any) {
 	json.NewEncoder(w).Encode(isi)
 }
 
-func pilihanValid(sumber, kunci, kondisi string, bolehTerburuk bool) bool {
-	return (sumber == "" || sumber == "kaggle") &&
-		(kunci == "tanggal" || kunci == "kata") &&
+func pilihanValid(kunci, kondisi string, bolehTerburuk bool) bool {
+	return (kunci == "tanggal" || kunci == "kata") &&
 		(kondisi == "acak" || kondisi == "terurut" || kondisi == "terbalik" || (bolehTerburuk && kondisi == "terburuk"))
 }
 
@@ -87,7 +81,7 @@ func run(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "algoritma tidak valid", http.StatusBadRequest)
 		return
 	}
-	if n < 1 || n > len(berita) || !pilihanValid(q.Get("sumber"), kunci, kondisi, true) {
+	if n < 1 || n > len(berita) || !pilihanValid(kunci, kondisi, true) {
 		http.Error(w, fmt.Sprintf("parameter tidak valid (n: 1-%d)", len(berita)), http.StatusBadRequest)
 		return
 	}
@@ -108,24 +102,6 @@ func run(w http.ResponseWriter, r *http.Request) {
 	kirim(w, map[string]any{"hasil": daftar, "nlogn": nLogN(n), "pemenang": pemenang, "selisih": selisih})
 }
 
-// GET /api/data?n=10&seed=42&key=tanggal&kondisi=acak
-func dataBerita(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	n, seed := bilangan(q.Get("n")), benih
-	if q.Has("seed") {
-		seed = bilangan(q.Get("seed"))
-	}
-	kunci, kondisi := q.Get("key"), q.Get("kondisi")
-	if kondisi == "" {
-		kondisi = "acak"
-	}
-	if n < 2 || n > 200 || n > len(berita) || seed < 1 || seed >= 2147483647 || !pilihanValid(q.Get("sumber"), kunci, kondisi, false) {
-		http.Error(w, "parameter tidak valid (n: 2-200)", http.StatusBadRequest)
-		return
-	}
-	kirim(w, siapkanData(n, int64(seed), kunci, q.Get("cari"), kondisi, "iteratif"))
-}
-
 // POST /api/simulasi memberi animasi lebih dulu. Waktu diminta setelah pilihan pengguna tetap.
 func simulasi(w http.ResponseWriter, r *http.Request) {
 	var minta struct {
@@ -136,7 +112,7 @@ func simulasi(w http.ResponseWriter, r *http.Request) {
 	pembaca := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	pembaca.DisallowUnknownFields()
 	if r.Method != http.MethodPost || pembaca.Decode(&minta) != nil ||
-		minta.N < 2 || minta.N > 200 || minta.N > len(berita) || !pilihanValid("", minta.Key, minta.Kondisi, false) {
+		minta.N < 2 || minta.N > 200 || minta.N > len(berita) || !pilihanValid(minta.Key, minta.Kondisi, false) {
 		http.Error(w, "pengaturan tidak valid (2-200 berita)", http.StatusBadRequest)
 		return
 	}
@@ -227,7 +203,7 @@ func lautBerita(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ke := bilangan(q.Get("ke"))
-	if ke < 0 || ke >= len(beritaUrut) || fmt.Sprint(ke) != q.Get("ke") {
+	if ke < 0 || ke >= len(beritaUrut) || strconv.Itoa(ke) != q.Get("ke") {
 		http.Error(w, "peringkat tidak ada", http.StatusBadRequest)
 		return
 	}
