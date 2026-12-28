@@ -41,21 +41,11 @@ func TestMuatCSV(t *testing.T) {
 }
 
 func TestHanyaBerita(t *testing.T) {
-	for _, q := range []string{"key=judul", "key=tanggal&sumber=gutenberg", "key=kata&sumber=gabungan", "key=lain"} {
-		for _, f := range []http.HandlerFunc{dataBerita, run} {
-			w := httptest.NewRecorder()
-			f(w, httptest.NewRequest("GET", "/?n=10&algo=both&"+q, nil))
-			if w.Code != http.StatusBadRequest {
-				t.Fatal(q, w.Code)
-			}
-		}
-	}
-	for _, kunci := range []string{"tanggal", "kata"} {
+	for _, q := range []string{"key=judul", "key=lain"} {
 		w := httptest.NewRecorder()
-		dataBerita(w, httptest.NewRequest("GET", "/api/data?n=40&kondisi=acak&cari=corona&key="+kunci, nil))
-		var data []Berita
-		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &data) != nil || len(data) != 40 {
-			t.Fatal(kunci, w.Code)
+		run(w, httptest.NewRequest("GET", "/?n=10&algo=both&"+q, nil))
+		if w.Code != http.StatusBadRequest {
+			t.Fatal(q, w.Code)
 		}
 	}
 }

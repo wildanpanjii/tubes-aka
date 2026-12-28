@@ -158,7 +158,7 @@ func hitungSebaran(data []Berita, cari string) []hariTerbit {
 			j++
 		}
 		hari[j].Jumlah++
-		if cari != "" && strings.Contains(strings.ToLower(data[i].Judul), cari) {
+		if cari != "" && memuat(strings.ToLower(data[i].Judul), cari) {
 			hari[j].Cocok++
 			if hari[j].Cocok == 1 {
 				hari[j].Contoh = data[i].Judul

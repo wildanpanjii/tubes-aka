@@ -15,6 +15,8 @@ Unduh [Indonesian News Title Dataset dari Kaggle](https://www.kaggle.com/dataset
 
 Jalankan perintah berikut di folder proyek dengan Go 1.25 atau lebih baru.
 
+Angka waktu pada laporan diukur dengan Go 1.25.1 untuk `windows/amd64` (64-bit). Kalau Go yang terpasang versi 32-bit, jalankan `go env -w GOARCH=amd64` sekali agar hasilnya sebanding.
+
     go run .
 
 Buka http://localhost:8765. Variabel lingkungan `PORT` dapat digunakan untuk memilih port lain. Bootstrap sudah tersedia di folder `static`, jadi aplikasi bisa dipakai tanpa internet setelah CSV tersedia.
@@ -26,10 +28,12 @@ Buka http://localhost:8765. Variabel lingkungan `PORT` dapat digunakan untuk mem
 | Berkas | Tugas | Paket yang diimpor |
 |---|---|---|
 | `sort.go` | Tipe berita, aturan pembanding, penggabungan, Merge Sort iteratif dan rekursif | Tidak ada |
-| `data.go` | Sampel tanpa pengulangan, pencocokan kata dan penyusunan kondisi awal | `strings` |
+| `data.go` | Sampel tanpa pengulangan, pencarian kata dengan linear search buatan sendiri dan penyusunan kondisi awal | `strings` |
 | `simulasi.go` | Menjalankan pengurutan, merekam langkah dan memeriksa hasil | Tidak ada |
-| `analisis.go` | Membaca ukuran, mencari median dan pemenang, menghitung n log₂ n, garis teori dan tinggi batang | `fmt`, `math`, `strings` |
+| `analisis.go` | Membaca ukuran, mencari median dan pemenang, menghitung n log₂ n, garis teori dan tinggi batang | `math`, `strconv`, `strings` |
 | `penjelasan.go` | Simulasi delapan angka, sebaran berita per hari dan pohon rekursi | `strings` |
+
+Semua algoritma (Merge Sort, Insertion Sort, linear search) ditulis sendiri. Pustaka `sort` dan `slices` tidak dipakai.
 
 Untuk melihat impor kelima berkas dan menjalankan tesnya secara terpisah, gunakan kedua perintah ini.
 
@@ -42,7 +46,7 @@ Untuk melihat impor kelima berkas dan menjalankan tesnya secara terpisah, gunaka
 |---|---|
 | `csv.go` | `os` membuka file, `encoding/csv` membaca baris termasuk judul yang mengandung koma, `time` membaca tanggal, dan `fmt` menyusun pesan kesalahan. |
 | `waktu.go` | `time` membaca jam sebelum dan sesudah pengurutan. |
-| `main.go` | `net/http` melayani halaman dan API, `encoding/json` mengirim dan menerima data, `os` membaca kode dan port, `sync` mencegah dua pengukuran berjalan bersamaan. Berkas ini juga memakai `fmt` dan `strings`. |
+| `main.go` | `net/http` melayani halaman dan API, `encoding/json` mengirim dan menerima data, `os` membaca kode dan port, `log` menghentikan program saat gagal, `strconv` mengubah angka menjadi teks, `sync` mencegah dua pengukuran berjalan bersamaan. Berkas ini juga memakai `fmt` dan `strings`. |
 | `static/index.html`, `static/app.js` | Isi halaman dan visualisasi data dari Go. |
 | `static/bootstrap.min.css`, `static/bootstrap.bundle.min.js` | Tema, komponen, penanda menu, dan tab Bootstrap. |
 | `sort_test.go`, `main_test.go` | Tes algoritma, pembacaan CSV, dan layanan web. Jalankan `go test ./...` untuk seluruh tes. |

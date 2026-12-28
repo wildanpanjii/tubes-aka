@@ -1,8 +1,8 @@
 package main
 
 import (
-	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -134,11 +134,10 @@ func tinggiBatang(kunci string, data []Berita, urutan []int) []float64 {
 // Baca bilangan bulat tanpa menerima teks tambahan di belakangnya.
 func bilangan(s string) int {
 	var n int
-	var sisa string
-	var banyak int
+	var err error
 
-	banyak, _ = fmt.Sscanf(strings.TrimSpace(s), "%d%s", &n, &sisa)
-	if banyak != 1 {
+	n, err = strconv.Atoi(strings.TrimSpace(s))
+	if err != nil {
 		return 0
 	}
 	return n
